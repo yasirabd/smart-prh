@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f5f7;
+  --card: #ffffff;
+  --fg: #1d1d1f;
+  --muted: #6e6e73;
+  --track: #e8e8ed;
+  --line: #d2d2d7;
+  --accent: #0071e3;
+  --lamp-green: #34c759;
+  --lamp-yellow: #ffcc00;
+  --lamp-red: #ff3b30;
+  --lamp-off: #aeaeb2;
+  --water: #0a84ff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --card: #1c1c1e;
+    --fg: #f5f5f7;
+    --muted: #a1a1a6;
+    --track: #2c2c2e;
+    --line: #3a3a3c;
+    --accent: #2997ff;
+    --lamp-green: #30d158;
+    --lamp-yellow: #ffd60a;
+    --lamp-red: #ff453a;
+    --lamp-off: #636366;
+    --water: #409cff;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-track: var(--track);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-lamp-green: var(--lamp-green);
+  --color-lamp-yellow: var(--lamp-yellow);
+  --color-lamp-red: var(--lamp-red);
+  --color-lamp-off: var(--lamp-off);
+  --color-water: var(--water);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    system-ui, Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --radius-card: 20px;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
