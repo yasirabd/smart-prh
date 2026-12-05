@@ -1,14 +1,14 @@
 # Smart-PRH Dashboard PRD
 
-Dec 3, 2026 · @Yasir
+Dec 3, 2026 · @Yasir · updated Dec 6, 2026
 
 ## 1. Executive summary
 
-The dashboard must be ready on a tablet by Saturday, 5 December 2026. Because time is short, this PRD puts the five requested views (lamps, sensor values, rainfall, history charts, 3D model) in a strict priority order (see section 5).
+The dashboard must be ready on a tablet by Saturday, 5 December 2026. Because time is short, this PRD puts the five requested views (lamps, sensor values, rainfall, history charts, model drawing) in a strict priority order (see section 5).
 
 **Problem.** The ESP32 on the Smart-PRH model sends readings from three sensors to Supabase, but no screen shows them yet. Exhibition visitors cannot see whether water is entering and infiltrating properly, and the team cannot check whether data is actually arriving.
 
-**Solution.** A web app that reads the `readings` table in Supabase and shows lamps A and B, the three sensor values, rainfall, a history chart, and a 3D model. It has two pages: an exhibition view for visitors and judges, and a technical view for the team.
+**Solution.** A web app that reads the `readings` table in Supabase and shows lamps A and B, the three sensor values, rainfall, a history chart, and a side-view drawing of the model. It has two pages: an exhibition view for visitors and judges, and a technical view for the team.
 
 **Success criteria**
 
@@ -18,7 +18,7 @@ The dashboard must be ready on a tablet by Saturday, 5 December 2026. Because ti
 | Readability of the exhibition view | sensor values at least 56 px tall, lamp colour names at least 40 px, lamp diameter at least 160 px on a 1280 × 800 screen, so they read from 2 metres |
 | Endurance | runs for 8 hours without a manual reload |
 | Recovery after an internet drop | reconnects by itself within 10 seconds of the internet returning |
-| Honest data | a "data stopped" warning appears when no new row has arrived for more than 20 seconds |
+| Honest data | a "data stopped" warning appears when no new row has arrived for more than 150 seconds (two missed rows at one row per minute) |
 
 The 3-second delay is checked by comparing a row's `created_at` with the tablet clock at the moment the lamp changes.
 
@@ -33,10 +33,10 @@ The 3-second delay is checked by comparing a row's `created_at` with the tablet 
 
 | Path | For | Contents |
 | --- | --- | --- |
-| `/` | Visitors and judges | Lamps A and B, three sensor values, rainfall card, 3D model, history chart |
+| `/` | Visitors and judges | Lamps A and B, three sensor values, rainfall card, model drawing, history chart |
 | `/tech`nical | Team | Connection status, time of last data, table of the last 50 rows, history chart |
 
-Both pages are laid out for a tablet in landscape. On `/`, the two lamps, the three sensor cards, and the rainfall card fit on one screen without scrolling at 1280 × 800 (assumed, since the tablet model is not yet known); the 3D model and charts sit beside or below them. All on-screen text is in English.
+Both pages are laid out for a tablet in landscape. On `/`, the two lamps, the three sensor cards, and the rainfall card fit on one screen without scrolling at 1280 × 800 (assumed, since the tablet model is not yet known); the model drawing and charts sit beside or below them. All on-screen text is in English.
 
 ### Visual design
 
@@ -74,27 +74,27 @@ While the data-stopped warning is active, both lamps are dimmed to 40% opacity a
 - Each card shows the value in cm with one decimal place and a fill bar.
 - An empty value (`null`) is shown as a dash, not 0.
 
-**US-3. As a visitor, I want to see an animation of the model so that I can match the screen to the model in front of me.**
+**US-3. As a visitor, I want to see a drawing of the model so that I can match the screen to the model in front of me.**
 
-- A 3D scene built with Three.js shows the gutter, inlet pipe, infiltration pipe, and perforated pipe in their real proportions.
-- The water level in the gutter, inlet pipe, and infiltration pipe follows `s3_cm`, `s2_cm`, and `s1_cm`.
-- The scene rotates slowly by itself, except when the device asks for reduced motion, and a visitor can drag to turn it. It returns to the default angle after 10 seconds without touch.
-- The scene holds at least 30 frames per second on the exhibition tablet.
-- If WebGL is unavailable or the frame rate stays under 20 for 5 seconds, the page switches to a flat 2D drawing with the same three water levels.
+- A flat 2D side view (SVG) shows the gutter, inlet pipe, infiltration pipe, and perforated pipe in their real proportions, with the ground line.
+- The water level in the gutter, inlet pipe, and infiltration pipe follows `s3_cm`, `s2_cm`, and `s1_cm`. The perforated pipe fills as S1 rises, up to the pipe's diameter.
+- Each part is labelled with its sensor and current value, for example "S3 Gutter 22.4 cm".
 - Level changes are animated over 0.5 seconds, and not animated when the device asks for reduced motion.
+
+Changed on 6 December 2026: the 3D model (Three.js) was dropped in favour of the 2D drawing. It is lighter on the tablet, needs no WebGL, and has no frame-rate risk.
 
 **US-4. As a visitor or team member, I want to see a history chart so that I know whether the water is rising or falling.**
 
-- Three small line charts, one per sensor, covering the last 10 minutes.
+- Three small line charts, one per sensor, covering the last hour (about 60 points at one row per minute; each point is marked).
 - Each chart has its own vertical axis from 0 to that sensor's maximum: 140 cm for S1, 12 cm for S2, 25 cm for S3. On one shared axis, S2 would be a flat line.
-- Horizontal axis in hours:minutes, in the tablet's local time.
+- Horizontal axis in hours:minutes, labelled every 10 minutes, in the tablet's local time.
 - New points are added without reloading the page.
-- Points older than 10 minutes are dropped from memory, so the page does not grow over an 8-hour run.
+- Points older than 60 minutes are dropped from memory, so the page does not grow over an 8-hour run.
 
 **US-5. As a team member, I want to know whether data is still flowing so that I can fix the device quickly.**
 
 - Both pages show the time of the last data, for example "4 seconds ago".
-- When no new row has arrived for more than 20 seconds, a warning band appears: "Data stopped at hh:mm:ss".
+- When no new row has arrived for more than 150 seconds, a warning band appears: "Data stopped at hh:mm:ss".
 - The `/tech`nical page shows the connection status and a table of the last 50 rows with every column.
 
 All times are shown in the tablet's local time.
@@ -103,14 +103,14 @@ If the table has no rows yet, both pages show "Waiting for first data" instead o
 
 **US-6. As a team member, I want a demo mode so that the screen can still be shown if the device is not ready.**
 
-- The path `/?demo=1` shows generated data that changes every 5 seconds without touching Supabase.
+- The path `/?demo=1` shows generated data that changes every 5 seconds without touching Supabase. This is deliberately faster than the device's one row per minute, so the screen visibly moves.
 - While demo mode is on, the text "Demo mode" is always visible on screen.
 
 **US-7. As a visitor, I want to see how much rain has fallen so that I can relate the water levels to the rain.**
 
 - A card titled "Rainfall" shows two numbers.
 - **Total:** the `rain_mm` value of the newest row, in mm with one decimal place. It counts from the moment the device was switched on.
-- **Intensity:** in mm per hour, computed by the dashboard as the rise in `rain_mm` over the last 60 seconds, multiplied by 60.
+- **Intensity:** in mm per hour, computed by the dashboard as the rise in `rain_mm` over the last 60 seconds, multiplied by 60. With one row per minute this is the rise since the previous row; the dashboard allows 5 seconds of jitter in the send interval.
 - If `rain_mm` is lower than in the previous row, the device has restarted. Intensity then shows a dash until 60 seconds of new data exist.
 - An empty `rain_mm` is shown as a dash, so the page still works if the rain gauge is not installed.
 - Demo mode generates rainfall values too.
@@ -146,12 +146,12 @@ All data reads happen in the browser. There is no extra server beyond page hosti
 
 | Part | Choice | Reason |
 | --- | --- | --- |
-| Framework | Next.js with TypeScript | The chosen form is a framework web app; Next.js deploys to Vercel with no server setup |
+| Framework | Next.js with TypeScript, built as a static export | The chosen form is a framework web app; the static export (`out/`) runs on any static host with no server |
 | Styling | Tailwind CSS | Quick for two pages |
 | Data | `@supabase/supabase-js` | Official client, supports Realtime |
 | Chart | Recharts | A line chart takes little code |
-| Model animation | Three.js through React Three Fiber, with a 2D SVG fallback | 3D model of the pipes that visitors can turn; the fallback covers tablets without WebGL |
-| Hosting | Vercel | Free and linked to a Git repository |
+| Model drawing | SVG in React | A side view of the pipes with live water levels; light and works on any tablet (replaced the Three.js 3D model on 6 December 2026) |
+| Hosting | Cloudflare Pages | Free, commercial use allowed on the free plan, unlimited bandwidth, and linked to the Git repository (replaced Vercel on 6 December 2026) |
 
 ### Supabase integration
 
@@ -168,10 +168,10 @@ The `readings` table is already defined in the assembly guide:
 | `lampu_b` | text | `hijau`, `kuning`, or `merah` |
 | `rain_mm` | real | Total rainfall since the device was switched on, in mm. New column |
 
-- **Initial load:** the rows of the last 10 minutes (about 120 at one row every 5 seconds, capped at 300), ordered by `created_at` descending.
+- **Initial load:** the newest rows, capped at 300, ordered by `created_at` descending. The dashboard keeps the last 60 minutes before the newest row (about 60 rows at one row per minute), and always the newest 50 for the technical table.
 - **New data:** subscribe to `INSERT` events on the `readings` table.
 - **Realtime prerequisite:** the table must be added to the Realtime publication, once, in the SQL Editor: `alter publication supabase_realtime add table readings;`
-- **Configuration:** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are stored as environment variables in Vercel.
+- **Configuration:** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are stored as environment variables in Cloudflare Pages, for Production and Preview. They are built into the page at build time, so changing one needs a new deployment. Pages builds with `npm run build`, framework preset None, output directory `out`, and `NODE_VERSION` 22.
 
 Rows from Realtime and from the refetch fallback are merged by `id`, so no row is shown twice. The app refetches at once when the browser reports it is back online.
 
@@ -196,14 +196,14 @@ Example of one row as the ESP32 sends it. `lampu_b` may be empty before the firs
 
 The order below is the priority order. If time runs out, cut from the bottom row, not the top.
 
-Status on 5 December 2026: the dates in this table are the plan made on 3 December. Which phases were actually finished has not been recorded here yet.
+Status on 6 December 2026: the dates in this table are the plan made on 3 December. The code for MVP and Complete is in the repository; the tablet and hotspot tests have not been recorded here yet.
 
 | Phase | When | Scope | Done when |
 | --- | --- | --- | --- |
 | MVP | Thursday, 3 December | Project created and hosted, Supabase connection, lamps A and B, three sensor values, data-stopped warning, demo mode | US-1, US-2, US-5 (without the table), and US-6 pass on the tablet |
-| Complete | Friday, 4 December | History chart, 3D model, rainfall card, `/tech`nical page | US-3, US-4, US-5, and US-7 pass |
+| Complete | Friday, 4 December | History chart, model drawing, rainfall card, `/tech`nical page | US-3, US-4, US-5, and US-7 pass |
 | Test | Friday evening, 4 December | Tablet left running for 1 hour on the hotspot that will be used, then the hotspot turned off for 1 minute and back on | No manual reload, the connection recovers by itself |
-| v1.1 | After the exhibition | Chart range choice (10 minutes, 1 hour, 1 day), markers on the chart where a lamp changed colour | Not scheduled |
+| v1.1 | After the exhibition | Chart range choice (1 hour, 1 day), markers on the chart where a lamp changed colour | Not scheduled |
 | v2.0 | Not scheduled | More than one device, data export, tighter write permission | Not scheduled |
 
 ### Risks
@@ -212,7 +212,7 @@ Status on 5 December 2026: the dates in this table are the plan made on 3 Decemb
 | --- | --- | --- |
 | The device is not sending data at the exhibition. The TF-Luna test and the Supabase send test had not passed as of 3 December | Empty screen | Demo mode (US-6) is built on day one. As a second fallback, sample rows can be inserted through the SQL Editor |
 | One person builds both the hardware and the app in the same two days | Neither is finished | MVP and demo mode come first. If the hardware is late, the exhibition runs on demo mode with its label visible |
-| Five views and two pages in two days | Not everything gets finished | The priority order in the rollout table. The 3D model is the riskiest item, so it stays simple: plain pipe shapes and three water levels, no splashes or flow. If it is not stable by Friday noon, ship the 2D fallback |
+| Five views and two pages in two days | Not everything gets finished | The priority order in the rollout table. The 3D model was the riskiest item, so it was replaced by the 2D drawing on 6 December 2026 |
 | The tablet screen sleeps or the browser suspends the page | Blank screen in front of visitors | Set the tablet's screen timeout to never and keep it on the charger. The app also requests a screen wake lock where the browser supports it |
 | Weak or dropped internet at the venue | No data arrives | Automatic reconnect and the data-stopped warning. The hotspot is tested at the venue before the event |
 | The free Supabase project is paused after a period without use | The app fails to load data | Open the Supabase dashboard the day before and confirm the project is active |
@@ -229,9 +229,11 @@ All six open questions were closed on 3 December 2026.
 | Question | Decision |
 | --- | --- |
 | What `s1_cm`, `s2_cm`, `s3_cm` hold | Water level in cm, not sensor distance. The ESP32 program converts before sending |
-| Send interval | One row every 5 seconds (changed on 5 December 2026, was 2). The data-stopped threshold is 20 seconds, which is four missed rows |
+| Send interval | One row every minute (changed on 6 December 2026; was 5 seconds, and 2 before that). The data-stopped threshold is 150 seconds: two missed rows plus slack. Charts show the last hour |
 | Maximum level for bars and animation | S1 140 cm, S2 12 cm, S3 25 cm |
 | Tech stack | Approved as listed in section 4 |
+| Model view | 2D side view only; the 3D model was dropped (6 December 2026) |
+| Hosting | Cloudflare Pages with a static export, instead of Vercel (6 December 2026) |
 | Tablet orientation | Landscape |
 | On-screen language | English |
 
@@ -242,5 +244,5 @@ Added later on 3 December 2026: a tipping-bucket rain gauge feeds a Rainfall car
 - [ ] Tablet model and screen resolution. The layout still assumes 1280 × 800.
 - [ ] Millimetres per tip of the rain gauge that was bought. The firmware needs this number.
 - [ ] Whether the rain gauge arrived in time for the exhibition.
-- [ ] Who owns the Git repository and the Vercel project.
-- [ ] Rainfall intensity window: keep 60 seconds or widen to 5 minutes (see the known limit under US-7).
+- [ ] Who owns the Git repository and the Cloudflare Pages project.
+- [ ] Rainfall intensity window: keep 60 seconds or widen to 5 minutes (see the known limit under US-7). With one row per minute, the 60-second window only compares two consecutive rows.
