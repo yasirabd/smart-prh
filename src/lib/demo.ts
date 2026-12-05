@@ -1,8 +1,8 @@
 import type { LampColor, Reading } from "./types";
 
 const MM_PER_TIP = 0.66;
-const CYCLE_S = 240; // one rain shower + dry spell
-const RAIN_S = 150;
+const CYCLE_S = 720; // one rain shower + dry spell
+const RAIN_S = 420;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const noise = (amp: number) => (Math.random() * 2 - 1) * amp;

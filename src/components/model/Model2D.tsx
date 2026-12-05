@@ -1,7 +1,8 @@
 import { SENSOR_MAX } from "@/lib/config";
+import { formatValue, isNum } from "@/lib/format";
 import { clampLevel, DIM, type Levels } from "./dimensions";
 
-/** Flat side view used when WebGL is missing or too slow. */
+/** Side view of the model with the live water levels (animated over 0.5 s). */
 export function Model2D({ levels }: { levels: Levels }) {
   const { gutter: g, inlet: p, infiltration: v, perforated: h, soil } = DIM;
   const s3 = clampLevel(levels.s3, SENSOR_MAX.s3_cm) / g.depth;
@@ -31,6 +32,12 @@ export function Model2D({ levels }: { levels: Levels }) {
   );
   const pipe = { fill: "none", stroke: "var(--muted)", strokeWidth: 1.6 } as const;
   const label = { fill: "var(--muted)", fontSize: 9, fontWeight: 600 } as const;
+  const cm = (v: number | null) => (isNum(v) ? `${formatValue(v)} cm` : "—");
+  const val = (v: number | null) => (
+    <tspan fill="var(--fg)" dx={3}>
+      {cm(v)}
+    </tspan>
+  );
 
   return (
     <svg viewBox={vb} className="h-full w-full" role="img" aria-label="Side view of the gutter, inlet pipe, infiltration pipe and perforated pipe with current water levels">
@@ -49,9 +56,9 @@ export function Model2D({ levels }: { levels: Levels }) {
       {water(h.x0, h.centerY + h.diameter / 2, h.x1 - h.x0, h.diameter, perf)}
       <rect x={h.x0} y={-(h.centerY + h.diameter / 2)} width={h.x1 - h.x0} height={h.diameter} {...pipe} strokeDasharray="5 3" />
 
-      <text x={(g.x0 + g.x1) / 2} y={-(top + 6)} textAnchor="middle" {...label}>S3 Gutter</text>
-      <text x={(p.x0 + p.x1) / 2} y={-(p.centerY + p.diameter / 2 + 5)} textAnchor="middle" {...label}>S2 Inlet</text>
-      <text x={v.x + v.diameter / 2 + 5} y={-(v.bottom + v.height * 0.55)} {...label}>S1 Infiltration pipe</text>
+      <text x={(g.x0 + g.x1) / 2} y={-(top + 6)} textAnchor="middle" {...label}>S3 Gutter{val(levels.s3)}</text>
+      <text x={p.x1 - 4} y={-(p.centerY - p.diameter / 2) + 11} textAnchor="end" {...label}>S2 Inlet{val(levels.s2)}</text>
+      <text x={v.x + v.diameter / 2 + 5} y={-(v.bottom + v.height * 0.55)} {...label}>S1 Infiltration pipe{val(levels.s1)}</text>
       <text x={(h.x0 + h.x1) / 2 + 20} y={-(h.centerY + h.diameter / 2 + 5)} textAnchor="middle" {...label}>Perforated pipe</text>
     </svg>
   );

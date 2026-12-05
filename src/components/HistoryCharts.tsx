@@ -22,8 +22,9 @@ export const HistoryCharts = memo(function HistoryCharts({
   const start = now - HISTORY_WINDOW_MS;
   const ticks = useMemo(() => {
     const out: number[] = [];
-    const first = Math.ceil(start / (2 * MINUTE)) * 2 * MINUTE;
-    for (let t = first; t <= now; t += 2 * MINUTE) out.push(t);
+    const step = 10 * MINUTE;
+    const first = Math.ceil(start / step) * step;
+    for (let t = first; t <= now; t += step) out.push(t);
     return out;
   }, [start, now]);
   const points = useMemo(
@@ -64,7 +65,7 @@ function SensorChart({
     <Card label={`${sensor.name} history`} className="!px-4 !py-3">
       <div className="flex items-baseline justify-between px-2">
         <h3 className="text-[17px]">
-          <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{sensor.name} · last 10 min</span>
+          <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{sensor.name} · last hour</span>
         </h3>
         <span className="text-[17px] font-semibold">{formatValue(latest)} cm</span>
       </div>
@@ -99,7 +100,8 @@ function SensorChart({
               type="monotone"
               stroke="var(--accent)"
               strokeWidth={2.5}
-              dot={false}
+              // Live data is one point per minute: mark each one. Demo data is denser.
+              dot={points.length <= 120 ? { r: 2.5, fill: "var(--accent)", strokeWidth: 0 } : false}
               isAnimationActive={false}
               connectNulls={false}
             />

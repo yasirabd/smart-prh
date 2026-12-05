@@ -2,16 +2,15 @@
 
 Monitoring pipa resapan horisontal: the Smart-PRH dashboard (see `PRD Dasbor Smart-PRH.md`).
 
-Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, Recharts, Three.js via React Three Fiber (with a 2D SVG fallback).
+Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, Recharts, and an SVG side view of the model.
 
 ## Pages
 
 | URL | For |
 | --- | --- |
-| `/` | Exhibition view: lamps A and B, S1–S3, rainfall, 3D model, 10-minute history |
+| `/` | Exhibition view: lamps A and B, S1–S3, rainfall, side view of the model, last-hour history |
 | `/tech` | Team view: connection status, last data, last 50 rows, history |
 | `?demo=1` | Generated data every 5 s, Supabase not used ("Demo mode" stays visible) |
-| `?model=2d` | Force the flat 2D model (use if the 3D model is unstable on the tablet) |
 
 ## Setup
 
@@ -34,10 +33,11 @@ Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, Recharts, Three.js 
 
 ## How data flows
 
-- On open: newest 300 rows of `readings`; history older than 10 minutes before the newest row is dropped from memory (newest 50 always kept for `/tech`).
+- The ESP32 sends one row per minute.
+- On open: newest 300 rows of `readings`; history older than 60 minutes before the newest row is dropped from memory (newest 50 always kept for `/tech`).
 - New rows: Realtime `INSERT` subscription. While Realtime is not connected the app refetches every 2 s; while it is connected a safety refetch runs every 15 s. Rows are merged by `id`.
 - Back online / tab visible again: immediate refetch and resubscribe.
-- No new row for more than 20 s: "Data stopped at hh:mm:ss" band, lamps dimmed and labelled "Last known".
+- No new row for more than 150 s (two missed rows plus slack): "Data stopped at hh:mm:ss" band, lamps dimmed and labelled "Last known".
 - Rainfall intensity = rise in `rain_mm` over the last 60 s, scaled to mm/h; shows a dash after a device restart until 60 s of new data exist.
 - The page requests a screen wake lock where supported. Still set the tablet's screen timeout to never.
 

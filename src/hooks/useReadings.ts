@@ -7,6 +7,7 @@ import {
   FETCH_TIMEOUT_MS,
   HISTORY_WINDOW_MS,
   INITIAL_LOAD_CAP,
+  MEMORY_CAP,
   POLL_INTERVAL_MS,
   RESUBSCRIBE_DELAY_MS,
   SAFETY_POLL_MS,
@@ -31,7 +32,7 @@ export interface ReadingsState {
 /**
  * Loads the recent history once, then keeps it current through Supabase
  * Realtime, falling back to refetching every 2 s. Rows are merged by id and
- * anything older than 10 minutes before the newest row is dropped (the newest
+ * anything older than 60 minutes before the newest row is dropped (the newest
  * 50 are always kept for the technical table).
  */
 export function useReadings(demo: boolean): ReadingsState {
@@ -54,7 +55,7 @@ export function useReadings(demo: boolean): ReadingsState {
     if (!changed) return;
     const all = [...map.values()].sort((a, b) => rowTime(a) - rowTime(b) || a.id - b.id);
     const newest = rowTime(all[all.length - 1]);
-    const first = Math.max(0, all.length - INITIAL_LOAD_CAP);
+    const first = Math.max(0, all.length - MEMORY_CAP);
     const kept: Reading[] = [];
     for (let i = first; i < all.length; i++) {
       const r = all[i];

@@ -47,7 +47,7 @@ export default function TechView() {
           value={d.lastTime === null ? "—" : formatDateTime(d.lastTime)}
           detail={d.lastTime === null ? "No rows yet" : formatAgo(d.now - d.lastTime)}
         />
-        <Stat label="Rows in memory" value={String(d.rows.length)} detail="Last 10 minutes, max 300" />
+        <Stat label="Rows in memory" value={String(d.rows.length)} detail="Last 60 minutes" />
         <Stat
           label="Source"
           value={d.demo ? "Demo generator" : supabaseHost()}

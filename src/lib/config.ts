@@ -20,10 +20,12 @@ export const SENSOR_MAX: Record<SensorKey, number> = {
   s3_cm: 25,
 };
 
-/** History kept in memory and shown on the charts. */
-export const HISTORY_WINDOW_MS = 10 * 60 * 1000;
-/** No new row for longer than this shows the data-stopped warning. */
-export const STALE_AFTER_MS = 20_000;
+/** The ESP32 sends one row per minute. */
+export const DEVICE_INTERVAL_MS = 60_000;
+/** History kept in memory and shown on the charts (about 60 rows). */
+export const HISTORY_WINDOW_MS = 60 * 60 * 1000;
+/** No new row for longer than this shows the data-stopped warning: two missed rows plus slack. */
+export const STALE_AFTER_MS = 150_000;
 /** Refetch interval while Realtime is not connected. */
 export const POLL_INTERVAL_MS = 2_000;
 /** Safety refetch interval while Realtime is connected. */
@@ -32,11 +34,13 @@ export const SAFETY_POLL_MS = 15_000;
 export const RESUBSCRIBE_DELAY_MS = 5_000;
 /** Request timeout for REST refetches. */
 export const FETCH_TIMEOUT_MS = 8_000;
-/** Most rows loaded on open and kept in memory. */
+/** Most rows loaded on open. */
 export const INITIAL_LOAD_CAP = 300;
+/** Most rows kept in memory (demo mode makes one every 5 s). */
+export const MEMORY_CAP = 800;
 /** Rows shown in the technical page table. */
 export const TABLE_ROWS = 50;
-/** Demo mode emits one row this often (same as the ESP32). */
+/** Demo mode emits one row this often, faster than the ESP32 so the screen moves. */
 export const DEMO_INTERVAL_MS = 5_000;
 /** Window for the rainfall intensity. */
 export const RAIN_WINDOW_MS = 60_000;

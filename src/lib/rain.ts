@@ -23,8 +23,8 @@ export function rainSummary(rows: readonly Reading[]): RainSummary {
 
   const total = newest.rain_mm;
   const tNew = rowTime(newest);
-  // Allow 1 s of jitter in the device's send interval.
-  const target = tNew - RAIN_WINDOW_MS + 1000;
+  // Allow 5 s of jitter in the device's send interval.
+  const target = tNew - RAIN_WINDOW_MS + 5000;
   let later = total;
 
   for (let i = rows.length - 2; i >= 0; i--) {
