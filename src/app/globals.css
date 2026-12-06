@@ -34,6 +34,8 @@
     0.76 29.2%, 0.821 33.3%, 0.868 37.5%, 0.903 41.7%, 0.929 45.8%, 0.949 50%, 0.963 54.2%,
     0.973 58.3%, 0.981 62.5%, 0.986 66.7%, 0.99 70.8%, 0.993 75%, 0.995 79.2%, 0.997 83.3%,
     0.998 87.5%, 0.998 91.7%, 0.999 95.8%, 1);
+  /* Strong ease-out for entrances and small UI moves. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --spring-duration: 600ms;
 }
 
@@ -192,15 +194,49 @@ body {
   }
 }
 
-/* A menu growing out of its button (set transform-origin to the button). */
-@keyframes pop-in {
+/*
+ * Entrances. Short and ease-out, so they start moving at once.
+ * rise: cards arriving on load, staggered with animation-delay.
+ * swap-in: text that replaced other text; the blur hides the hard cut.
+ * ring: one ripple from a lamp when its colour changes.
+ * flow: dashes running along a stream of water.
+ */
+@keyframes rise {
   from {
     opacity: 0;
-    transform: scale(0.94);
+    transform: translateY(10px);
   }
 }
-@utility pop-in {
-  animation: pop-in var(--spring-duration) var(--spring) both;
+@utility rise {
+  animation: rise 500ms var(--ease-out) both;
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(4px);
+  }
+}
+@utility swap-in {
+  animation: swap-in 280ms var(--ease-out) both;
+}
+@keyframes ring {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.32);
+  }
+}
+@utility ring {
+  animation: ring 700ms var(--ease-out) both;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -9;
+  }
 }
 
 @keyframes spin {

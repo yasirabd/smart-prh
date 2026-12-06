@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import { FALLBACK_AFTER_MS, FIRST_READING_WAIT_MS, STALE_AFTER_MS } from "@/lib/config";
 import { formatClock, rowTime } from "@/lib/format";
 import { rainSummary } from "@/lib/rain";
-import { scenarioAt, scenarioById, type ScenarioId } from "@/lib/scenarios";
+import { scenarioAt, scenarioById, type PhaseKey, type Scenario, type ScenarioId } from "@/lib/scenarios";
+import { useLocale } from "./useLocale";
 import { useModePreference } from "./useModePreference";
 import { useScenarioPreference } from "./useScenarioPreference";
 import { useNow } from "./useNow";
@@ -12,6 +13,8 @@ import { useLiveReadings, useSimReadings } from "./useReadings";
 import { useWakeLock } from "./useWakeLock";
 
 export type Source = "live" | "simulation";
+/** The scenario playing, with the Auto demo phase when there is one. */
+export type ScenarioInfo = Scenario & { phase: PhaseKey | null };
 
 /**
  * Everything both pages need. With mode "live", the screen shows simulation
@@ -20,6 +23,7 @@ export type Source = "live" | "simulation";
  * goes back to live as soon as a fresh row arrives.
  */
 export function useDashboard() {
+  const { t } = useLocale();
   const { mode, setMode, liveSince } = useModePreference();
   const live = useLiveReadings(mode === "live");
   const now = useNow(1000);
@@ -46,19 +50,17 @@ export function useDashboard() {
   const { scenario: chosen, setScenario } = useScenarioPreference();
   const scenario: ScenarioId = mode === "simulation" ? chosen : "auto";
   const sim = useSimReadings(source === "simulation", scenario);
-  // In Auto demo, `phase` and `text` describe the phase playing now.
-  const { phase, text } = scenarioAt(scenario, now);
-  const scenarioInfo = { ...scenarioById(scenario), phase, text };
+  const scenarioInfo: ScenarioInfo = { ...scenarioById(scenario), phase: scenarioAt(scenario, now).phase };
 
   let fallbackReason: string | null = null;
   if (fallback) {
-    if (!live.configured) fallbackReason = "Supabase is not configured.";
-    else if (live.sessionState === "none") fallbackReason = "No active session. Press Start session to show live data.";
-    else if (live.error && !live.latest) fallbackReason = `Cannot reach Supabase: ${live.error}`;
+    if (!live.configured) fallbackReason = t.fallback.notConfigured;
+    else if (live.sessionState === "none") fallbackReason = t.fallback.noSession;
+    else if (live.error && !live.latest) fallbackReason = t.fallback.unreachable(live.error);
     else if (!live.latest && live.session)
-      fallbackReason = `Session started at ${formatClock(Date.parse(live.session.started_at))}; waiting for the first reading.`;
-    else if (!live.latest) fallbackReason = "No rows in the readings table yet.";
-    else if (liveLast !== null) fallbackReason = `Live data stopped at ${formatClock(liveLast)}.`;
+      fallbackReason = t.fallback.waitingFirst(formatClock(Date.parse(live.session.started_at)));
+    else if (!live.latest) fallbackReason = t.fallback.noRows;
+    else if (liveLast !== null) fallbackReason = t.fallback.stopped(formatClock(liveLast));
   }
 
   const shown = source === "live" ? live : sim;
@@ -83,7 +85,7 @@ export function useDashboard() {
     source,
     scenario,
     setScenario,
-    /** Scenario shown while simulating, with the Auto demo phase name. */
+    /** Scenario shown while simulating, with the Auto demo phase. */
     scenarioInfo,
     fallbackReason,
     fallbackIn,

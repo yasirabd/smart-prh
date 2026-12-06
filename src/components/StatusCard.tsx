@@ -1,6 +1,10 @@
+"use client";
+
+import { useState } from "react";
+import { useLocale } from "@/hooks/useLocale";
 import type { SensorInfo } from "@/lib/config";
 import { formatValue, isNum } from "@/lib/format";
-import { COLOR_NAME, COLOR_VAR, LAMPS, zones } from "@/lib/lamps";
+import { COLOR_VAR, zones } from "@/lib/lamps";
 import type { LampColor } from "@/lib/types";
 import { Card } from "./Card";
 
@@ -13,26 +17,38 @@ export function StatusCard({
   value,
   color,
   stale,
+  delay = 0,
 }: {
   sensor: SensorInfo;
   value: number | null | undefined;
   color: LampColor | null;
   stale: boolean;
+  /** Entrance delay in ms, for the stagger on load. */
+  delay?: number;
 }) {
-  const lamp = LAMPS[sensor.key];
+  const { t } = useLocale();
+  // Count colour changes after the first render: each one sends a ring out of the lamp.
+  const [seen, setSeen] = useState(color);
+  const [changes, setChanges] = useState(0);
+  if (seen !== color) {
+    setSeen(color);
+    setChanges((n) => n + 1);
+  }
+  const lamp = t.lamp[sensor.key];
+  const name = t.sensor[sensor.key];
   const fill = color ? COLOR_VAR[color] : "var(--lamp-off)";
   const has = isNum(value);
   const pos = has ? Math.min(1, Math.max(0, value / sensor.max)) : 0;
 
   return (
-    <Card label={`${sensor.id} ${sensor.name}, ${lamp.title}`} className="flex flex-col !p-5">
+    <Card label={`${sensor.id} ${name}, ${lamp.title}`} className="rise flex flex-col !p-5" style={{ animationDelay: `${delay}ms` }}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="min-w-0 truncate text-title-3">
-          <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{sensor.name}</span>
+          <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{name}</span>
         </h2>
         {stale && (
           <span className="shrink-0 rounded-full bg-warning-fill px-2.5 py-0.5 text-footnote font-semibold text-warning">
-            Last known
+            {t.stale.badge}
           </span>
         )}
       </div>
@@ -40,15 +56,19 @@ export function StatusCard({
       {/* Lamp, sized to the screen height so the page fits without scrolling.
           A flat disc: the colour is the signal, so no glow around it. */}
       <div className="mt-3 flex items-center gap-5">
-        <div
-          aria-hidden
-          className="size-[clamp(84px,12.5vh,112px)] shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)] transition-[background-color,opacity] duration-(--spring-duration) ease-spring"
-          style={{ backgroundColor: fill, opacity: stale ? 0.4 : 1 }}
-        />
+        <div aria-hidden className="relative size-[clamp(84px,12.5vh,112px)] shrink-0">
+          {changes > 0 && color && !stale && (
+            <span key={changes} className="ring absolute inset-0 rounded-full border-[3px]" style={{ borderColor: fill }} />
+          )}
+          <div
+            className="size-full rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)] transition-[background-color,opacity] duration-300 ease-out"
+            style={{ backgroundColor: fill, opacity: stale ? 0.4 : 1 }}
+          />
+        </div>
         <div className="min-w-0">
           {/* The meaning leads; the colour name backs it up for colour-blind readers. */}
-          <p className="text-callout font-semibold text-muted">{color ? COLOR_NAME[color] : lamp.title}</p>
-          <p className="mt-0.5 text-title-1 font-semibold text-balance">{color ? lamp.text[color] : "No data"}</p>
+          <p key={`c-${color}`} className="swap-in text-callout font-semibold text-muted">{color ? t.color[color] : lamp.title}</p>
+          <p key={`m-${color}`} className="swap-in mt-0.5 text-title-1 font-semibold text-balance">{color ? lamp[color] : t.noData}</p>
         </div>
       </div>
 
@@ -62,7 +82,7 @@ export function StatusCard({
           <div
             className="relative h-2.5"
             role="meter"
-            aria-label={`${sensor.name} level`}
+            aria-label={t.level(name)}
             aria-valuemin={0}
             aria-valuemax={sensor.max}
             aria-valuenow={has ? value : undefined}

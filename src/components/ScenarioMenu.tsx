@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { COLOR_NAME, COLOR_VAR } from "@/lib/lamps";
+import { useLocale } from "@/hooks/useLocale";
+import { COLOR_VAR } from "@/lib/lamps";
+import type { ScenarioInfo } from "@/hooks/useDashboard";
 import { SCENARIOS, type Scenario, type ScenarioId } from "@/lib/scenarios";
 
-const GROUPS: { key: Scenario["group"]; title: string }[] = [
-  { key: "story", title: "Demo" },
-  { key: "weather", title: "Weather" },
-  { key: "fault", title: "Faults" },
-];
+const GROUPS: Scenario["group"][] = ["story", "weather", "fault"];
 
 /**
  * Scenario pop-up button for Simulation mode, in the header. Seven choices
@@ -22,9 +20,10 @@ export function ScenarioMenu({
   onChange,
 }: {
   scenario: ScenarioId;
-  info: Scenario & { phase: string | null };
+  info: ScenarioInfo;
   onChange: (s: ScenarioId) => void;
 }) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -57,9 +56,9 @@ export function ScenarioMenu({
         onClick={() => setOpen((o) => !o)}
         className="pressable flex h-11 items-center gap-2 rounded-full bg-accent/12 pr-3.5 pl-4 text-callout font-semibold whitespace-nowrap text-accent"
       >
-        <span className="sr-only">Scenario: </span>
-        {info.label}
-        {info.phase && <span className="font-normal"> · {info.phase}</span>}
+        <span className="sr-only">{t.scenarioMenu.label}: </span>
+        {t.scenario[info.id].label}
+        {info.phase && <span className="font-normal"> · {t.scenario[info.phase].label}</span>}
         <svg
           width="12"
           height="8"
@@ -70,7 +69,7 @@ export function ScenarioMenu({
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="transition-transform duration-(--spring-duration) ease-spring"
+          className="transition-transform duration-200 ease-(--ease-out)"
           style={{ transform: open ? "rotate(180deg)" : undefined }}
         >
           <path d="m1.5 1.5 4.5 4.5 4.5-4.5" />
@@ -81,13 +80,13 @@ export function ScenarioMenu({
         <div
           id={menuId}
           role="menu"
-          aria-label="Scenario"
-          className="material-bar pop-in absolute top-full right-0 z-30 mt-2 w-[340px] origin-top-right rounded-card p-2 shadow-[0_12px_40px_rgb(0_0_0/0.18),0_2px_6px_rgb(0_0_0/0.08)]"
+          aria-label={t.scenarioMenu.label}
+          className="material-bar absolute top-full right-0 z-30 mt-2 w-[340px] origin-top-right rounded-card p-2 transition-[opacity,scale] duration-200 ease-(--ease-out) starting:scale-95 starting:opacity-0 shadow-[0_12px_40px_rgb(0_0_0/0.18),0_2px_6px_rgb(0_0_0/0.08)]"
         >
           {GROUPS.map((g, gi) => (
-            <div key={g.key} role="group" aria-label={g.title} className={gi > 0 ? "mt-1 border-t border-line pt-1" : ""}>
-              <p className="px-3 pt-2 pb-1 text-footnote font-semibold text-muted">{g.title}</p>
-              {SCENARIOS.filter((s) => s.group === g.key).map((s) => {
+            <div key={g} role="group" aria-label={t.scenarioMenu.groups[g]} className={gi > 0 ? "mt-1 border-t border-line pt-1" : ""}>
+              <p className="px-3 pt-2 pb-1 text-footnote font-semibold text-muted">{t.scenarioMenu.groups[g]}</p>
+              {SCENARIOS.filter((s) => s.group === g).map((s) => {
                 const checked = s.id === scenario;
                 return (
                   <button
@@ -104,14 +103,14 @@ export function ScenarioMenu({
                     <svg width="14" height="12" viewBox="0 0 14 12" aria-hidden className={checked ? "text-accent" : "invisible"} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="m1.5 6.5 3.5 3.5 7.5-8.5" />
                     </svg>
-                    <span className={`flex-1 ${checked ? "font-semibold" : ""}`}>{s.label}</span>
+                    <span className={`flex-1 ${checked ? "font-semibold" : ""}`}>{t.scenario[s.id].label}</span>
                     {s.expect && (
                       <span className="flex gap-1">
                         {s.expect.map((c, i) => (
                           <span key={i} aria-hidden className="size-2.5 rounded-full" style={{ backgroundColor: COLOR_VAR[c] }} />
                         ))}
                         <span className="sr-only">
-                          ends on S3 {COLOR_NAME[s.expect[0]]}, S2 {COLOR_NAME[s.expect[1]]}, S1 {COLOR_NAME[s.expect[2]]}
+                          {t.scenarioMenu.endsOn(t.color[s.expect[0]], t.color[s.expect[1]], t.color[s.expect[2]])}
                         </span>
                       </span>
                     )}
@@ -121,7 +120,7 @@ export function ScenarioMenu({
             </div>
           ))}
           <p className="mt-1 border-t border-line px-3 pt-2.5 pb-1.5 text-footnote text-muted">
-            Dots: lamps S3 · S2 · S1 once the scenario settles.
+            {t.scenarioMenu.dots}
           </p>
         </div>
       )}

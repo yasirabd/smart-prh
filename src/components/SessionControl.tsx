@@ -1,19 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/hooks/useLocale";
 import type { LiveState } from "@/hooks/useReadings";
 import { formatClock } from "@/lib/format";
 
 const CONFIRM_MS = 4000;
 
-function duration(ms: number): string {
-  const m = Math.max(0, Math.floor(ms / 60_000));
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${m % 60} min`;
-}
-
 /** Start / Stop of an exhibition session. Stop needs a second tap within 4 s. */
 export function SessionControl({ live, now }: { live: LiveState; now: number }) {
+  const { t } = useLocale();
   const [confirmUntil, setConfirmUntil] = useState(0);
   const confirming = confirmUntil > now;
 
@@ -36,7 +32,7 @@ export function SessionControl({ live, now }: { live: LiveState; now: number }) 
         <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden fill="currentColor">
           <path d="M1 1.7v10.6a1 1 0 0 0 1.5.86l9-5.3a1 1 0 0 0 0-1.72l-9-5.3A1 1 0 0 0 1 1.7Z" />
         </svg>
-        {live.busy ? "Starting…" : "Start session"}
+        {live.busy ? t.session.starting : t.session.start}
       </button>
     );
   }
@@ -46,9 +42,9 @@ export function SessionControl({ live, now }: { live: LiveState; now: number }) 
     <div className="flex h-11 shrink-0 items-center gap-3 rounded-full bg-track py-0.5 pr-0.5 pl-4">
       <span className="flex items-center gap-2 text-callout whitespace-nowrap">
         <span aria-hidden className="size-2 rounded-full bg-lamp-green" />
-        <span className="font-semibold">Session</span>
+        <span className="font-semibold">{t.session.name}</span>
         <span className="text-muted">
-          {formatClock(started, false)} · {duration(now - started)}
+          {formatClock(started, false)} · {t.session.duration(now - started)}
         </span>
       </span>
       <button
@@ -66,7 +62,7 @@ export function SessionControl({ live, now }: { live: LiveState; now: number }) 
           confirming ? "bg-danger text-white" : "bg-thumb text-danger shadow-[0_1px_3px_rgb(0_0_0/0.1)]"
         }`}
       >
-        {live.busy ? "Stopping…" : confirming ? "Tap again to stop" : "Stop"}
+        {live.busy ? t.session.stopping : confirming ? t.session.tapAgain : t.session.stop}
       </button>
     </div>
   );

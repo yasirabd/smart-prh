@@ -12,6 +12,11 @@ Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, Recharts, and an SV
 | `/tech` | Team view: connection status, last data, last 50 rows, history |
 | `?demo=1` | Selects Simulation (same as the header switch) |
 | `?scenario=heavy` | Picks a simulation scenario (ids below) |
+| `?lang=id` / `?lang=en` | Picks the language |
+
+## Languages
+
+Both pages are in Indonesian and English, switched with the **ID | EN** control in the header. Indonesian is the default; the choice is kept in the browser. All text is in `src/lib/i18n.ts` (one object per language, type-checked to have the same keys). Error messages from Supabase and the table's column names stay as they are.
 
 ## One screen, no scrolling
 

@@ -1,4 +1,7 @@
+"use client";
+
 import type { SVGProps } from "react";
+import { useLocale } from "@/hooks/useLocale";
 import { formatValue, isNum } from "@/lib/format";
 import { COLOR_VAR } from "@/lib/lamps";
 import { clampLevel, DIM, type Lamps, type Levels } from "./dimensions";
@@ -16,6 +19,7 @@ const BODY = "color-mix(in srgb, var(--muted) 13%, var(--card))";
  * under the rack. Levels animate on a critically damped spring.
  */
 export function Model2D({ levels, lamps }: { levels: Levels; lamps?: Lamps }) {
+  const { t } = useLocale();
   const { rack, gutter: g, s3Pipe, upper: u, inlet, s2Pipe, infiltration: v, perforated: p, box, tub } = DIM;
   const gTop = g.bottom + g.depth;
   const iTop = inlet.bottom + inlet.diameter;
@@ -81,7 +85,7 @@ export function Model2D({ levels, lamps }: { levels: Levels; lamps?: Lamps }) {
       viewBox={vb}
       className="h-full w-full"
       role="img"
-      aria-label="Side view of the model: gutter with S3, inlet pipe with S2, infiltration pipe with S1 and the perforated pipe in the box, with current water levels"
+      aria-label={t.model.aria}
     >
       <defs>
         <marker id="flow-arrow" viewBox="0 0 6 6" refX="3" refY="3" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto">
@@ -138,14 +142,20 @@ export function Model2D({ levels, lamps }: { levels: Levels; lamps?: Lamps }) {
       {list.map((b, i) => rect(`b${i}`, b, { fill: BODY }))}
 
       {/* Stream falling from the inlet mouth while water is coming in. */}
-      <rect
-        x={vLeft + 1.5}
-        y={-inlet.bottom}
-        width={2.6}
-        height={inlet.bottom - v.bottom}
-        rx={1.3}
-        fill="var(--water)"
-        style={{ opacity: flowing ? 0.75 : 0, transition: "opacity 300ms ease" }}
+      <line
+        x1={vLeft + 2.8}
+        x2={vLeft + 2.8}
+        y1={-inlet.bottom}
+        y2={-v.bottom}
+        stroke="var(--water)"
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        strokeDasharray="5 4"
+        style={{
+          opacity: flowing ? 0.8 : 0,
+          transition: "opacity 300ms ease",
+          animation: flowing ? "flow 450ms linear infinite" : undefined,
+        }}
       />
 
       {water("gutter", vessels.gutter, s3)}
@@ -185,11 +195,11 @@ export function Model2D({ levels, lamps }: { levels: Levels; lamps?: Lamps }) {
       {readout("S1", vLeft - 1.5, top, levels.s1, "start")}
 
       {/* Part names, next to the parts. */}
-      <text x={(g.x0 + s3Pipe.x - s3Pipe.diameter / 2) / 2} y={-(gTop + 5)} textAnchor="middle" {...name}>Gutter</text>
-      <text x={(g.x1 + vLeft) / 2} y={-(inlet.bottom - 10)} textAnchor="middle" {...name}>Inlet pipe</text>
-      <text x={v.x + v.diameter / 2 + 6} y={-(v.bottom + v.height * 0.5)} {...name}>Infiltration pipe</text>
-      <text x={(v.x + v.diameter / 2 + box.x1) / 2} y={-(box.height + 5)} textAnchor="middle" {...name}>Perforated pipe</text>
-      <text x={(tub.x0 + tub.x1) / 2} y={-(tub.height + 5)} textAnchor="middle" {...name}>Pump</text>
+      <text x={(g.x0 + s3Pipe.x - s3Pipe.diameter / 2) / 2} y={-(gTop + 5)} textAnchor="middle" {...name}>{t.sensor.s3_cm}</text>
+      <text x={(g.x1 + vLeft) / 2} y={-(inlet.bottom - 10)} textAnchor="middle" {...name}>{t.sensor.s2_cm}</text>
+      <text x={v.x + v.diameter / 2 + 6} y={-(v.bottom + v.height * 0.5)} {...name}>{t.sensor.s1_cm}</text>
+      <text x={(v.x + v.diameter / 2 + box.x1) / 2} y={-(box.height + 5)} textAnchor="middle" {...name}>{t.model.perforated}</text>
+      <text x={(tub.x0 + tub.x1) / 2} y={-(tub.height + 5)} textAnchor="middle" {...name}>{t.model.pump}</text>
     </svg>
   );
 }

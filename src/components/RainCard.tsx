@@ -1,3 +1,6 @@
+"use client";
+
+import { useLocale } from "@/hooks/useLocale";
 import { formatValue } from "@/lib/format";
 import type { RainSummary } from "@/lib/rain";
 
@@ -6,10 +9,11 @@ import type { RainSummary } from "@/lib/rain";
  * there is one) and intensity, side by side.
  */
 export function RainFigures({ rain, sinceSession = false }: { rain: RainSummary; sinceSession?: boolean }) {
+  const { t } = useLocale();
   return (
-    <div role="group" aria-label="Rainfall" className="flex shrink-0 gap-6 text-right">
-      <Figure label={sinceSession ? "Rain since start" : "Rainfall"} value={formatValue(rain.total)} unit="mm" show={rain.total !== null} />
-      <Figure label="Intensity" value={formatValue(rain.intensity, 0)} unit="mm/h" show={rain.intensity !== null} />
+    <div role="group" aria-label={t.rain.total} className="flex shrink-0 gap-6 text-right">
+      <Figure label={sinceSession ? t.rain.sinceStart : t.rain.total} value={formatValue(rain.total)} unit="mm" show={rain.total !== null} />
+      <Figure label={t.rain.intensity} value={formatValue(rain.intensity, 0)} unit="mm/h" show={rain.intensity !== null} />
     </div>
   );
 }

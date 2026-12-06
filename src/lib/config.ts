@@ -3,16 +3,15 @@ import type { SensorKey } from "./types";
 export interface SensorInfo {
   key: SensorKey;
   id: "S1" | "S2" | "S3";
-  name: string;
   /** Maximum level in cm, used for bars, chart axes and the model. */
   max: number;
 }
 
-/** In the order water flows: gutter, inlet pipe, infiltration pipe. */
+/** In the order water flows: gutter, inlet pipe, infiltration pipe. Names are in i18n.ts. */
 export const SENSORS: readonly SensorInfo[] = [
-  { key: "s3_cm", id: "S3", name: "Gutter", max: 24 },
-  { key: "s2_cm", id: "S2", name: "Inlet pipe", max: 8 },
-  { key: "s1_cm", id: "S1", name: "Infiltration pipe", max: 100 },
+  { key: "s3_cm", id: "S3", max: 24 },
+  { key: "s2_cm", id: "S2", max: 8 },
+  { key: "s1_cm", id: "S1", max: 100 },
 ];
 
 export const SENSOR_MAX: Record<SensorKey, number> = {

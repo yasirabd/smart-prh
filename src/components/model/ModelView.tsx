@@ -11,20 +11,20 @@ import { Model2D } from "./Model2D";
 export function ModelView({
   levels,
   lamps,
-  title = "Live model",
+  title,
   caption,
   aside,
   className = "",
 }: {
   levels: Levels;
   lamps?: Lamps;
-  title?: string;
+  title: string;
   caption?: ReactNode;
   aside?: ReactNode;
   className?: string;
 }) {
   return (
-    <Card label="Model" className={`flex flex-col ${className}`}>
+    <Card label={title} className={`flex flex-col ${className}`}>
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
           <h3 className="text-title-3 font-semibold">{title}</h3>

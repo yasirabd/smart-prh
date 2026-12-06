@@ -28,24 +28,12 @@ export function formatClock(t: number, withSeconds = true): string {
   });
 }
 
-export function formatDateTime(t: number): string {
+export function formatDateTime(t: number, tag?: string): string {
   const d = new Date(t);
-  return `${d.toLocaleDateString(undefined, {
+  return `${d.toLocaleDateString(tag, {
     day: "2-digit",
     month: "short",
   })} ${formatClock(t)}`;
-}
-
-export function formatAgo(ms: number): string {
-  const s = Math.max(0, Math.round(ms / 1000));
-  if (s < 2) return "just now";
-  if (s < 60) return `${s} seconds ago`;
-  const m = Math.floor(s / 60);
-  if (m < 60) return m === 1 ? "1 minute ago" : `${m} minutes ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return h === 1 ? "1 hour ago" : `${h} hours ago`;
-  const d = Math.floor(h / 24);
-  return d === 1 ? "1 day ago" : `${d} days ago`;
 }
 
 /** Coerce a row from Supabase into the expected shape. */

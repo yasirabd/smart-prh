@@ -2,6 +2,7 @@
 
 import { memo, useMemo } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { useLocale } from "@/hooks/useLocale";
 import { HISTORY_WINDOW_MS, SENSORS, type SensorInfo } from "@/lib/config";
 import { formatClock, formatValue, rowTime } from "@/lib/format";
 import { COLOR_VAR, LAMPS, zones } from "@/lib/lamps";
@@ -28,10 +29,11 @@ export const HistoryCharts = memo(function HistoryCharts({
   /** Session start: when less than an hour ago, the axis starts there. */
   since?: number | null;
 }) {
+  const { t } = useLocale();
   // Last hour, or the session so far (at least 10 minutes wide) if it is younger.
   const sessionStart = since !== null ? Math.min(since, now - 10 * MINUTE) : -Infinity;
   const start = Math.max(now - HISTORY_WINDOW_MS, sessionStart);
-  const label = start === sessionStart ? "this session" : "last hour";
+  const label = start === sessionStart ? t.history.thisSession : t.history.lastHour;
   const ticks = useMemo(() => {
     const out: number[] = [];
     const step = now - start > 30 * MINUTE ? 10 * MINUTE : 2 * MINUTE;
@@ -49,9 +51,9 @@ export const HistoryCharts = memo(function HistoryCharts({
 
   return (
     // One card, three charts on a shared time axis: only the last one shows the times.
-    <Card label={`History, ${label}`} className={`flex flex-col !px-4 !py-3.5 ${className}`}>
+    <Card label={`${t.history.title}, ${label}`} className={`flex flex-col !px-4 !py-3.5 ${className}`}>
       <h3 className="px-2 text-title-3 font-semibold">
-        History <span className="font-normal text-muted">· {label}</span>
+        {t.history.title} <span className="font-normal text-muted">· {label}</span>
       </h3>
       <div className={`mt-1 flex flex-col divide-y divide-line ${fill ? "min-h-0 flex-1" : ""}`}>
         {SENSORS.map((s, i) => (
@@ -92,11 +94,13 @@ function SensorChart({
   latest: number | null | undefined;
   showTimes: boolean;
 }) {
+  const { t } = useLocale();
+  const name = t.sensor[sensor.key];
   return (
-    <section aria-label={`${sensor.name} history`} className={`flex flex-col pt-2 ${height === null ? "min-h-0 flex-1" : ""}`}>
+    <section aria-label={t.history.of(name)} className={`flex flex-col pt-2 ${height === null ? "min-h-0 flex-1" : ""}`}>
       <div className="flex items-baseline justify-between gap-3 px-2">
         <h4 className="min-w-0 truncate text-subhead">
-          <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{sensor.name}</span>
+          <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{name}</span>
         </h4>
         <span className="shrink-0 text-subhead font-semibold whitespace-nowrap">{formatValue(latest)} cm</span>
       </div>

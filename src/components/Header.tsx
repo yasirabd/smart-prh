@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useLocale } from "@/hooks/useLocale";
 import type { Source } from "@/hooks/useDashboard";
 import type { Mode } from "@/hooks/useModePreference";
-import { formatAgo, formatClock, rowTime } from "@/lib/format";
+import { formatClock, rowTime } from "@/lib/format";
 import type { Reading } from "@/lib/types";
+import { LanguageToggle } from "./LanguageToggle";
 import { ModeToggle } from "./ModeToggle";
 
 export function Header({
@@ -31,7 +33,8 @@ export function Header({
   session?: ReactNode;
   link: { href: string; label: string };
 }) {
-  const t = latest ? rowTime(latest) : null;
+  const { t } = useLocale();
+  const time = latest ? rowTime(latest) : null;
   return (
     <header className="material-bar scroll-edge sticky top-0 z-20 -mx-5 -mt-5 flex min-h-[68px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-7 py-3">
       <div className="flex items-baseline gap-4">
@@ -41,12 +44,12 @@ export function Header({
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
         {mode === "simulation" && scenario}
         <p className="px-1 text-callout whitespace-nowrap text-muted" aria-live="polite">
-          {t === null ? (
-            "No data yet"
+          {time === null ? (
+            t.noDataYet
           ) : (
             <>
-              Last data <span className="font-semibold text-fg">{formatAgo(now - t)}</span>
-              <span className="sr-only"> at {formatClock(t)}</span>
+              {t.lastData} <span className="font-semibold text-fg">{t.ago(now - time)}</span>
+              <span className="sr-only"> {t.at(formatClock(time))}</span>
             </>
           )}
         </p>
@@ -55,6 +58,7 @@ export function Header({
             it sits on Simulation (Auto demo) and slides back when data arrives.
             Tapping Simulation then makes it a manual choice, with scenarios. */}
         <ModeToggle mode={source} onChange={onModeChange} />
+        <LanguageToggle />
         <Link
           href={link.href}
           className="pressable flex h-11 shrink-0 items-center gap-1 rounded-full pr-2 pl-3 text-callout whitespace-nowrap text-accent hover:underline"

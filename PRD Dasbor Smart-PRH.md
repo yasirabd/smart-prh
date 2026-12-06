@@ -112,6 +112,7 @@ If the table has no rows yet, both pages show "Waiting for first data" instead o
 - While simulation is on screen, the label "Simulation" is always visible, with the scenario or Auto demo phase.
 - With Simulation selected, a scenario menu sits in the header: Auto demo, No rain, Drizzle, Normal rain, Heavy rain, Gutter blocked, Infiltration blocked. Each moves the levels smoothly from where they are to that scenario, and a line in the model card explains it for visitors. Without live data the switch moves to Simulation by itself and plays Auto demo, with no menu, and returns to Live when data arrives. (Added on 6 December 2026.)
 - On landscape screens the exhibition page shows everything in one screen height, without scrolling. (Added on 6 December 2026.)
+- Both pages are available in Indonesian and English, switched with an ID | EN control in the header; the choice is kept in the browser. (Added on 6 December 2026.)
 
 Changed on 6 December 2026: the demo mode became this Live/Simulation switch with automatic fallback.
 

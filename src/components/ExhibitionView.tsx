@@ -1,6 +1,8 @@
 "use client";
 
 import { useDashboard } from "@/hooks/useDashboard";
+import { useLocale } from "@/hooks/useLocale";
+
 import { useMinWidth } from "@/hooks/useMinWidth";
 import { SENSORS } from "@/lib/config";
 import { lampOf } from "@/lib/lamps";
@@ -17,38 +19,41 @@ import { StatusCard } from "./StatusCard";
 import { StaleBanner } from "./StaleBanner";
 
 export default function ExhibitionView() {
+  const { t } = useLocale();
   const d = useDashboard();
   const latest = d.latest;
   const wide = useMinWidth(1000);
 
   let body: React.ReactNode;
-  const waiting = waitingText(d.live.error, d.fallbackIn);
-  if (!d.loaded) body = <Notice title="Connecting…" busy>{waiting || null}</Notice>;
+  const waiting = waitingText(t, d.live.error, d.fallbackIn);
+  if (!d.loaded) body = <Notice title={t.notice.connecting} busy>{waiting || null}</Notice>;
   else if (!latest)
     body = (
-      <Notice title={d.source === "live" ? "Waiting for first data" : "Starting simulation…"} busy>
-        {d.source === "live" ? waiting || "The screen updates by itself when the device sends its first reading." : null}
+      <Notice title={d.source === "live" ? t.notice.waitingFirst : t.notice.startingSimulation} busy>
+        {d.source === "live" ? waiting || t.notice.firstHint : null}
       </Notice>
     );
   else {
     const sim = d.source === "simulation";
-    const info = d.scenarioInfo;
+    const playing = t.scenario[d.scenarioInfo.phase ?? d.scenarioInfo.id];
     body = (
       <>
         <div className="grid shrink-0 grid-cols-1 gap-4 min-[1000px]:grid-cols-3">
-          {SENSORS.map((s) => (
-            <StatusCard key={s.key} sensor={s} value={latest[s.key]} color={lampOf(latest, s.key)} stale={d.stale} />
+          {SENSORS.map((s, i) => (
+            <StatusCard key={s.key} sensor={s} value={latest[s.key]} color={lampOf(latest, s.key)} stale={d.stale} delay={i * 60} />
           ))}
         </div>
         {/* On landscape screens this row takes the rest of the height. */}
         <div className="grid grid-cols-1 gap-4 min-[1000px]:min-h-0 min-[1000px]:flex-1 min-[1000px]:grid-cols-12">
           <ModelView
-            className="h-[440px] min-[1000px]:col-span-7 min-[1000px]:h-auto min-[1000px]:min-h-0"
-            title={sim ? "Model" : "Live model"}
+            className="rise h-[440px] [animation-delay:180ms] min-[1000px]:col-span-7 min-[1000px]:h-auto min-[1000px]:min-h-0"
+            title={sim ? t.model.title : t.model.live}
             caption={
               sim ? (
                 <>
-                  <span className="font-semibold text-fg">Simulation · {info.phase ?? info.label}.</span> {info.text}
+                  <span key={playing.label} className="swap-in inline-block">
+                    <span className="font-semibold text-fg">{t.model.simulation} · {playing.label}.</span> {playing.text}
+                  </span>
                 </>
               ) : undefined
             }
@@ -57,7 +62,7 @@ export default function ExhibitionView() {
             lamps={{ s1: lampOf(latest, "s1_cm"), s2: lampOf(latest, "s2_cm"), s3: lampOf(latest, "s3_cm") }}
           />
           <HistoryCharts
-            className="min-[1000px]:col-span-5 min-[1000px]:min-h-0"
+            className="rise [animation-delay:240ms] min-[1000px]:col-span-5 min-[1000px]:min-h-0"
             rows={d.rows}
             now={d.chartNow}
             since={d.sessionSince}
@@ -74,7 +79,7 @@ export default function ExhibitionView() {
     // height; narrower ones scroll.
     <main className="mx-auto flex max-w-[1600px] flex-col gap-4 p-5 min-[1000px]:h-dvh min-[1000px]:min-h-[620px]">
       <Header
-        subtitle="Horizontal infiltration pipe"
+        subtitle={t.subtitle.exhibition}
         latest={latest}
         now={d.now}
         mode={d.mode}
@@ -82,11 +87,11 @@ export default function ExhibitionView() {
         source={d.source}
         scenario={<ScenarioMenu scenario={d.scenario} info={d.scenarioInfo} onChange={d.setScenario} />}
         session={<SessionControl live={d.live} now={d.now} />}
-        link={{ href: "/tech", label: "Technical" }}
+        link={{ href: "/tech", label: t.link.tech }}
       />
       <FallbackNotice reason={d.fallbackReason} recoverable={d.live.configured && d.live.sessionState !== "none"} />
       {d.mode === "live" && d.live.sessionError && d.live.sessionState !== "unsupported" && (
-        <InfoBand title="Session:" detail={d.live.sessionError} />
+        <InfoBand title={t.session.band} detail={d.live.sessionError} />
       )}
       {d.stale && d.lastTime !== null && <StaleBanner since={d.lastTime} />}
       {body}

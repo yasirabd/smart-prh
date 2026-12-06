@@ -1,9 +1,9 @@
 "use client";
 
 import { useDashboard } from "@/hooks/useDashboard";
-import { POLL_INTERVAL_MS, TABLE_ROWS } from "@/lib/config";
-import { formatAgo, formatClock, formatDateTime, formatValue } from "@/lib/format";
-import type { ConnectionStatus } from "@/lib/types";
+import { useLocale } from "@/hooks/useLocale";
+import { TABLE_ROWS } from "@/lib/config";
+import { formatClock, formatDateTime, formatValue } from "@/lib/format";
 import { Card } from "./Card";
 import { Header } from "./Header";
 import { HistoryCharts } from "./HistoryCharts";
@@ -12,18 +12,6 @@ import { Notice } from "./Notice";
 import { ScenarioMenu } from "./ScenarioMenu";
 import { SessionControl } from "./SessionControl";
 import { StaleBanner } from "./StaleBanner";
-
-const STATUS_TEXT: Record<ConnectionStatus, { title: string; detail: string }> = {
-  connecting: { title: "Connecting…", detail: "Opening the Realtime channel" },
-  realtime: { title: "Live", detail: "Realtime connected, new rows arrive at once" },
-  polling: {
-    title: "Refetching",
-    detail: `Realtime not connected, refetching every ${POLL_INTERVAL_MS / 1000} s`,
-  },
-  offline: { title: "Offline", detail: "No internet; reconnects by itself when it returns" },
-  off: { title: "Live off", detail: "Simulation selected; Supabase is not used" },
-  unconfigured: { title: "Not configured", detail: "Supabase environment variables are missing" },
-};
 
 const COLUMNS = [
   { key: "id", num: true },
@@ -46,15 +34,16 @@ function supabaseHost() {
 }
 
 export default function TechView() {
+  const { t } = useLocale();
   const d = useDashboard();
-  const st = STATUS_TEXT[d.live.status];
+  const st = t.tech.status[d.live.status];
   const sim = d.source === "simulation";
   const table = d.rows.slice(-TABLE_ROWS).reverse();
 
   return (
     <main className="mx-auto flex max-w-[1600px] flex-col gap-4 p-5">
       <Header
-        subtitle="Technical"
+        subtitle={t.subtitle.tech}
         latest={d.latest}
         now={d.now}
         mode={d.mode}
@@ -62,59 +51,59 @@ export default function TechView() {
         source={d.source}
         scenario={<ScenarioMenu scenario={d.scenario} info={d.scenarioInfo} onChange={d.setScenario} />}
         session={<SessionControl live={d.live} now={d.now} />}
-        link={{ href: "/", label: "Exhibition" }}
+        link={{ href: "/", label: t.link.exhibition }}
       />
       <FallbackNotice reason={d.fallbackReason} recoverable={d.live.configured && d.live.sessionState !== "none"} />
       {d.stale && d.lastTime !== null && <StaleBanner since={d.lastTime} />}
 
       <div className="grid grid-cols-2 gap-4 min-[900px]:grid-cols-3 min-[1200px]:grid-cols-5">
-        <Stat label="Live connection" value={st.title} detail={d.live.error ? `Error: ${d.live.error}` : st.detail} />
+        <Stat label={t.tech.connection} value={st.title} detail={d.live.error ? t.tech.error(d.live.error) : st.detail} />
         <Stat
-          label="Last data"
+          label={t.lastData}
           value={d.lastTime === null ? "—" : formatClock(d.lastTime)}
           detail={
             d.lastTime === null
-              ? "No rows yet"
-              : `${new Date(d.lastTime).toLocaleDateString(undefined, { day: "2-digit", month: "short" })} · ${formatAgo(d.now - d.lastTime)}`
+              ? t.tech.noRowsYet
+              : `${new Date(d.lastTime).toLocaleDateString(t.tag, { day: "2-digit", month: "short" })} · ${t.ago(d.now - d.lastTime)}`
           }
         />
-        <Stat label="Rows in memory" value={String(d.rows.length)} detail="Last 60 minutes" />
+        <Stat label={t.tech.rowsInMemory} value={String(d.rows.length)} detail={t.tech.last60} />
         <Stat
-          label="Session"
+          label={t.session.name}
           value={
             d.live.session
-              ? `Since ${formatClock(Date.parse(d.live.session.started_at))}`
+              ? t.tech.since(formatClock(Date.parse(d.live.session.started_at)))
               : d.live.sessionState === "none"
-                ? "None active"
+                ? t.tech.noneActive
                 : "—"
           }
           detail={
             d.live.sessionError ??
             (d.live.sessionState === "active"
-              ? "Only rows since the start are shown"
+              ? t.tech.onlySinceStart
               : d.live.sessionState === "none"
-                ? "Press Start session"
-                : "Live is off or not configured")
+                ? t.tech.pressStart
+                : t.tech.liveOff)
           }
         />
         <Stat
-          label="Showing"
-          value={sim ? "Simulation" : "Live data"}
-          detail={sim ? "Generated every 5 s" : `${supabaseHost()} · table readings`}
+          label={t.tech.showing}
+          value={sim ? t.mode.simulation : t.tech.liveData}
+          detail={sim ? t.tech.generated : `${supabaseHost()} · ${t.tech.table}`}
         />
       </div>
 
       {!d.loaded ? (
-        <Notice title="Connecting…" busy>{waitingText(d.live.error, d.fallbackIn) || null}</Notice>
+        <Notice title={t.notice.connecting} busy>{waitingText(t, d.live.error, d.fallbackIn) || null}</Notice>
       ) : !d.latest ? (
-        <Notice title={sim ? "Starting simulation…" : "Waiting for first data"} busy>
-          {sim ? null : waitingText(d.live.error, d.fallbackIn) || null}
+        <Notice title={sim ? t.notice.startingSimulation : t.notice.waitingFirst} busy>
+          {sim ? null : waitingText(t, d.live.error, d.fallbackIn) || null}
         </Notice>
       ) : (
         <div className="grid grid-cols-1 items-start gap-4 min-[1100px]:grid-cols-12">
-          <Card label={`Last ${TABLE_ROWS} rows`} className="min-w-0 !p-0 min-[1100px]:col-span-7">
+          <Card label={t.tech.lastRows(TABLE_ROWS)} className="min-w-0 !p-0 min-[1100px]:col-span-7">
             <h2 className="px-6 pt-5 pb-3 text-title-3 font-semibold">
-              Last {TABLE_ROWS} rows{sim && <span className="font-normal text-muted"> · simulation</span>}
+              {t.tech.lastRows(TABLE_ROWS)}{sim && <span className="font-normal text-muted"> · {t.tech.simulation}</span>}
             </h2>
             <div className="max-h-[640px] overflow-auto px-2 pb-2">
               <table className="w-full text-left text-subhead">
@@ -131,7 +120,7 @@ export default function TechView() {
                   {table.map((r) => (
                     <tr key={r.id} className="odd:bg-track/40 [&>td:first-child]:rounded-l-lg [&>td:last-child]:rounded-r-lg">
                       <td className="px-3 py-1.5 text-right text-muted">{r.id}</td>
-                      <td className="px-3 py-1.5 whitespace-nowrap">{formatDateTime(Date.parse(r.created_at))}</td>
+                      <td className="px-3 py-1.5 whitespace-nowrap">{formatDateTime(Date.parse(r.created_at), t.tag)}</td>
                       <td className="px-3 py-1.5 text-right">{formatValue(r.s1_cm)}</td>
                       <td className="px-3 py-1.5 text-right">{formatValue(r.s2_cm)}</td>
                       <td className="px-3 py-1.5 text-right">{formatValue(r.s3_cm)}</td>

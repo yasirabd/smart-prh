@@ -4,66 +4,41 @@ import type { LampColor, Reading, SensorKey } from "./types";
  * One lamp per sensor. The ESP32 computes the colours (main_program.ino) and
  * sends them as lampu_s1..lampu_s3; the same thresholds live here so the
  * dashboard can colour rows that have no lamp value (older rows, a missing
- * column) and draw the colour zones on bars and charts.
+ * column) and draw the colour zones on bars and charts. What each colour
+ * means, in words, is in i18n.ts.
  */
 export interface LampInfo {
   key: SensorKey;
   column: "lampu_s1" | "lampu_s2" | "lampu_s3";
-  title: string;
   /** "rising": more water is better (S2, S3). "falling": more water is worse (S1). */
   better: "higher" | "lower";
   /** Level in cm where yellow starts and where green (higher) or red (lower) starts. */
   yellowAt: number;
   otherAt: number;
-  text: Record<LampColor, string>;
 }
 
 export const LAMPS: Record<SensorKey, LampInfo> = {
   s3_cm: {
     key: "s3_cm",
     column: "lampu_s3",
-    title: "Water source",
     better: "higher",
     yellowAt: 6,
     otherAt: 12,
-    text: {
-      hijau: "Water source present",
-      kuning: "Little water in gutter",
-      merah: "No water source",
-    },
   },
   s2_cm: {
     key: "s2_cm",
     column: "lampu_s2",
-    title: "Inflow",
     better: "higher",
     yellowAt: 2,
     otherAt: 4,
-    text: {
-      hijau: "Water flowing in",
-      kuning: "Little water flowing in",
-      merah: "No water flowing in",
-    },
   },
   s1_cm: {
     key: "s1_cm",
     column: "lampu_s1",
-    title: "Infiltration",
     better: "lower",
     yellowAt: 35,
     otherAt: 60,
-    text: {
-      hijau: "Infiltrates well",
-      kuning: "Infiltration slowing",
-      merah: "Infiltrates poorly",
-    },
   },
-};
-
-export const COLOR_NAME: Record<LampColor, string> = {
-  hijau: "Green",
-  kuning: "Yellow",
-  merah: "Red",
 };
 
 export const COLOR_VAR: Record<LampColor, string> = {
