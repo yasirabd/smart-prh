@@ -12,7 +12,7 @@ export type ScenarioId =
   | "drizzle"
   | "normal"
   | "heavy"
-  | "gutter-blocked"
+  | "inlet-blocked"
   | "infiltration-blocked";
 
 /** What Auto demo is playing: a scenario, or its closing "recovery" phase. */
@@ -43,7 +43,7 @@ const T = {
   drizzle: { rain: 10, s3: 8, pass: 0.3, soak: "good" },
   normal: { rain: 40, s3: 14.5, pass: 0.36, soak: "good" },
   heavy: { rain: 90, s3: 19, pass: 0.42, soak: "good" },
-  gutterBlocked: { rain: 40, s3: 16, pass: 0.05, soak: "good" },
+  inletBlocked: { rain: 40, s3: 16, pass: 0.05, soak: "good" },
   infiltrationBlocked: { rain: 40, s3: 14.5, pass: 0.36, soak: "poor" },
 } satisfies Record<string, Targets>;
 
@@ -53,7 +53,7 @@ export const SCENARIOS: Scenario[] = [
   { id: "drizzle", group: "weather", expect: ["kuning", "kuning", "hijau"], targets: T.drizzle },
   { id: "normal", group: "weather", expect: ["hijau", "hijau", "hijau"], targets: T.normal },
   { id: "heavy", group: "weather", expect: ["hijau", "hijau", "merah"], targets: T.heavy },
-  { id: "gutter-blocked", group: "fault", expect: ["hijau", "merah", "hijau"], targets: T.gutterBlocked },
+  { id: "inlet-blocked", group: "fault", expect: ["hijau", "merah", "hijau"], targets: T.inletBlocked },
   {
     id: "infiltration-blocked",
     group: "fault",
@@ -70,18 +70,28 @@ export const scenarioById = (id: ScenarioId): Scenario => BY_ID[id];
 
 /** Auto demo phases, in minutes. */
 const AUTO_PHASES: { minutes: number; key: PhaseKey; targets: Targets }[] = [
-  { minutes: 3, key: "dry", targets: T.dry },
   { minutes: 5, key: "normal", targets: T.normal },
   { minutes: 5, key: "heavy", targets: T.heavy },
-  { minutes: 4, key: "gutter-blocked", targets: T.gutterBlocked },
+  { minutes: 4, key: "inlet-blocked", targets: T.inletBlocked },
   { minutes: 3, key: "recovery", targets: T.normal },
+  { minutes: 3, key: "dry", targets: T.dry },
 ];
 const AUTO_MS = AUTO_PHASES.reduce((sum, p) => sum + p.minutes, 0) * 60_000;
+
+/** When the Auto demo loop begins: set as the simulation starts, so it opens on normal rain. */
+let autoStart = 0;
+/** Levels need about a minute to settle, so the loop is taken to have begun this long ago. */
+const AUTO_LEAD_MS = 2 * 60_000;
+
+/** Start the Auto demo loop so that at time `t` normal rain is already on screen. */
+export function startAuto(t: number) {
+  autoStart = t - AUTO_LEAD_MS;
+}
 
 /** Targets of a scenario at time `t`, and the phase playing in Auto demo. */
 export function scenarioAt(id: ScenarioId, t: number): { targets: Targets; phase: PhaseKey | null } {
   if (id !== "auto") return { targets: BY_ID[id].targets, phase: null };
-  let ms = ((t % AUTO_MS) + AUTO_MS) % AUTO_MS;
+  let ms = (((t - autoStart) % AUTO_MS) + AUTO_MS) % AUTO_MS;
   for (const p of AUTO_PHASES) {
     const len = p.minutes * 60_000;
     if (ms < len) return { targets: p.targets, phase: p.key };

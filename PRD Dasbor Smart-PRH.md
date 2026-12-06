@@ -110,7 +110,7 @@ If the table has no rows yet, both pages show "Waiting for first data" instead o
 - Simulation shows generated data that changes every 5 seconds without touching Supabase. This is deliberately faster than the device's one row per minute, so the screen visibly moves.
 - With Live selected, the screen switches to simulation by itself when live data is unavailable for 15 seconds: Supabase not configured or unreachable, no rows yet, or the newest row older than the data-stopped threshold. Right after Start session it waits 90 seconds instead (one device interval plus slack) for the first row. A band says why. Live keeps being retried in the background, and the screen returns to live data as soon as a fresh row arrives.
 - While simulation is on screen, the label "Simulation" is always visible, with the scenario or Auto demo phase.
-- With Simulation selected, a scenario menu sits in the header: Auto demo, No rain, Drizzle, Normal rain, Heavy rain, Gutter blocked, Infiltration blocked. Each moves the levels smoothly from where they are to that scenario, and a line in the model card explains it for visitors. Without live data the switch moves to Simulation by itself and plays Auto demo, with no menu, and returns to Live when data arrives. (Added on 6 December 2026.)
+- With Simulation selected, a scenario menu sits in the header: Auto demo, No rain, Drizzle, Normal rain, Heavy rain, Inlet blocked, Infiltration clogged with sediment. Each moves the levels smoothly from where they are to that scenario, and a line in the model card explains it for visitors. Without live data the switch moves to Simulation by itself and plays Auto demo starting in normal rain, and returns to Live when data arrives. (Added on 6 December 2026.)
 - On landscape screens the exhibition page shows everything in one screen height, without scrolling. (Added on 6 December 2026.)
 - Both pages are available in Indonesian and English, switched with an ID | EN control in the header; the choice is kept in the browser. (Added on 6 December 2026.)
 
@@ -129,11 +129,11 @@ Known limit: intensity moves in steps of one tip. With a gauge of about 0.66 mm 
 
 **US-8. As a team member, I want to start and stop an exhibition session so that visitors see only exhibition data, not our test runs.**
 
-- With Live selected, the header of both pages shows "Start session", or the running session ("Session 09:12 · 1 h 20 min") with a "Stop" button.
+- While the Live screen is up, the header of both pages shows "Start session", or the running session ("Session 09:12 · 1 h 20 min") with a "Stop" button.
 - Start records a row in the `sessions` table; its `started_at` uses the database clock, the same clock as `readings.created_at`.
 - While a session is active, lamps, sensor cards, charts, the rainfall card and the `/tech`nical table use only rows created since its start. Earlier rows stay in the database but are not shown.
 - Stop needs a second tap within 4 seconds ("Tap again to stop"), so a visitor cannot end the session by accident.
-- With no active session, the screen shows simulation with the band "No active session. Press Start session to show live data."
+- With no active session, the screen shows simulation (Auto demo, with the scenario menu and no session button) and the band "No active session. Choose Live to start one." Tapping Live brings up the Live screen with "Start session" for 15 seconds, then the simulation returns if no session was started.
 - The rainfall total becomes "Since session start": the newest `rain_mm` minus the first session row's `rain_mm`. If the device restarted since, the newest value is shown.
 - Sessions are stored in Supabase, so every device shows the same session. A start or stop on one device reaches the others through Realtime, or within 15 seconds by refetch.
 - If the `sessions` table does not exist, the app shows all readings and the `/tech`nical page says the table is missing.
@@ -172,7 +172,7 @@ All data reads happen in the browser. There is no extra server beyond page hosti
 | Framework | Next.js with TypeScript, built as a static export | The chosen form is a framework web app; the static export (`out/`) runs on any static host with no server |
 | Styling | Tailwind CSS | Quick for two pages |
 | Data | `@supabase/supabase-js` | Official client, supports Realtime |
-| Chart | Recharts | A line chart takes little code |
+| Chart | SVG drawn by the app | Three line charts need little code, and the line and figures can glide to each new reading (600 ms) |
 | Model drawing | SVG in React | A side view of the pipes with live water levels; light and works on any tablet (replaced the Three.js 3D model on 6 December 2026) |
 | Hosting | Cloudflare Pages | Free, commercial use allowed on the free plan, unlimited bandwidth, and linked to the Git repository (replaced Vercel on 6 December 2026) |
 

@@ -2,6 +2,7 @@
 
 import type { SVGProps } from "react";
 import { useLocale } from "@/hooks/useLocale";
+import { useTween } from "@/hooks/useTween";
 import { formatValue, isNum } from "@/lib/format";
 import { COLOR_VAR } from "@/lib/lamps";
 import { clampLevel, DIM, type Lamps, type Levels } from "./dimensions";
@@ -42,6 +43,8 @@ export function Model2D({ levels, lamps }: { levels: Levels; lamps?: Lamps }) {
   const s3 = clampLevel(levels.s3, s3Pipe.top - g.bottom);
   const s2 = clampLevel(levels.s2, s2Pipe.top - inlet.bottom);
   const s1 = clampLevel(levels.s1, v.height);
+  // Readouts count along while the water moves.
+  const shown = { s1: useTween(levels.s1), s2: useTween(levels.s2), s3: useTween(levels.s3) };
   const flowing = s2 >= 0.5 && s1 < inlet.bottom - v.bottom;
 
   const top = Math.max(s3Pipe.top, s2Pipe.top, vTop);
@@ -67,7 +70,7 @@ export function Model2D({ levels, lamps }: { levels: Levels; lamps?: Lamps }) {
       <tspan x={x} y={-(y + 26)} fontSize={7.5} fill="var(--muted)">
         {id}
       </tspan>
-      <tspan x={x} y={-(y + 15)} fontSize={10} fill="var(--fg)">
+      <tspan x={x} y={-(y + 15)} fontSize={10} fill="var(--fg)" style={{ fontVariantNumeric: "tabular-nums" }}>
         {isNum(value) ? `${formatValue(value)} cm` : "—"}
       </tspan>
     </text>
@@ -190,9 +193,9 @@ export function Model2D({ levels, lamps }: { levels: Levels; lamps?: Lamps }) {
         </g>
       ))}
 
-      {readout("S3", s3Pipe.x, top, levels.s3)}
-      {readout("S2", s2Pipe.x, top, levels.s2)}
-      {readout("S1", vLeft - 1.5, top, levels.s1, "start")}
+      {readout("S3", s3Pipe.x, top, shown.s3)}
+      {readout("S2", s2Pipe.x, top, shown.s2)}
+      {readout("S1", vLeft - 1.5, top, shown.s1, "start")}
 
       {/* Part names, next to the parts. */}
       <text x={(g.x0 + s3Pipe.x - s3Pipe.diameter / 2) / 2} y={-(gTop + 5)} textAnchor="middle" {...name}>{t.sensor.s3_cm}</text>

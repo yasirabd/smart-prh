@@ -25,11 +25,12 @@ export default function ExhibitionView() {
   const wide = useMinWidth(1000);
 
   let body: React.ReactNode;
-  const waiting = waitingText(t, d.live.error, d.fallbackIn);
+  const noSession = d.live.sessionState === "none";
+  const waiting = waitingText(t, d.live.error, d.fallbackIn, noSession);
   if (!d.loaded) body = <Notice title={t.notice.connecting} busy>{waiting || null}</Notice>;
   else if (!latest)
     body = (
-      <Notice title={d.source === "live" ? t.notice.waitingFirst : t.notice.startingSimulation} busy>
+      <Notice title={d.source !== "live" ? t.notice.startingSimulation : noSession ? t.notice.noSession : t.notice.waitingFirst} busy={!(d.source === "live" && noSession)}>
         {d.source === "live" ? waiting || t.notice.firstHint : null}
       </Notice>
     );
@@ -82,7 +83,6 @@ export default function ExhibitionView() {
         subtitle={t.subtitle.exhibition}
         latest={latest}
         now={d.now}
-        mode={d.mode}
         onModeChange={d.setMode}
         source={d.source}
         scenario={<ScenarioMenu scenario={d.scenario} info={d.scenarioInfo} onChange={d.setScenario} />}

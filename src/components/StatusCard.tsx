@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useLocale } from "@/hooks/useLocale";
+import { useTween } from "@/hooks/useTween";
 import type { SensorInfo } from "@/lib/config";
 import { formatValue, isNum } from "@/lib/format";
 import { COLOR_VAR, zones } from "@/lib/lamps";
@@ -37,8 +38,10 @@ export function StatusCard({
   const lamp = t.lamp[sensor.key];
   const name = t.sensor[sensor.key];
   const fill = color ? COLOR_VAR[color] : "var(--lamp-off)";
-  const has = isNum(value);
-  const pos = has ? Math.min(1, Math.max(0, value / sensor.max)) : 0;
+  // The figure and the marker glide to each new reading together.
+  const shown = useTween(isNum(value) ? value : null);
+  const has = isNum(shown);
+  const pos = has ? Math.min(1, Math.max(0, shown / sensor.max)) : 0;
 
   return (
     <Card label={`${sensor.id} ${name}, ${lamp.title}`} className="rise flex flex-col !p-5" style={{ animationDelay: `${delay}ms` }}>
@@ -75,7 +78,7 @@ export function StatusCard({
       {/* Level, then the scale with the lamp's colour zones and a marker. */}
       <div className="mt-4 flex items-end gap-5">
         <p className="flex shrink-0 items-baseline gap-1">
-          <span className="text-[clamp(2.5rem,6.4vh,3.5rem)] leading-none font-semibold tracking-[-0.035em]">{formatValue(value)}</span>
+          <span className="text-[clamp(2.5rem,6.4vh,3.5rem)] leading-none font-semibold tracking-[-0.035em] tabular-nums">{formatValue(shown)}</span>
           {has && <span className="text-title-3 text-muted">cm</span>}
         </p>
         <div className="min-w-0 flex-1 pb-0.5">
@@ -85,7 +88,7 @@ export function StatusCard({
             aria-label={t.level(name)}
             aria-valuemin={0}
             aria-valuemax={sensor.max}
-            aria-valuenow={has ? value : undefined}
+            aria-valuenow={isNum(value) ? value : undefined}
           >
             <div className="flex h-full gap-0.5 overflow-hidden rounded-full">
               {zones(sensor.key, sensor.max).map((z) => (
@@ -103,7 +106,7 @@ export function StatusCard({
             {has && (
               <div
                 aria-hidden
-                className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-card bg-fg shadow-[0_1px_4px_rgb(0_0_0/0.25)] transition-[left] duration-(--spring-duration) ease-spring"
+                className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-card bg-fg shadow-[0_1px_4px_rgb(0_0_0/0.25)]"
                 style={{ left: `${pos * 100}%` }}
               />
             )}

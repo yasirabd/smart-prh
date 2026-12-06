@@ -38,6 +38,7 @@ export default function TechView() {
   const d = useDashboard();
   const st = t.tech.status[d.live.status];
   const sim = d.source === "simulation";
+  const noSession = d.live.sessionState === "none";
   const table = d.rows.slice(-TABLE_ROWS).reverse();
 
   return (
@@ -46,7 +47,6 @@ export default function TechView() {
         subtitle={t.subtitle.tech}
         latest={d.latest}
         now={d.now}
-        mode={d.mode}
         onModeChange={d.setMode}
         source={d.source}
         scenario={<ScenarioMenu scenario={d.scenario} info={d.scenarioInfo} onChange={d.setScenario} />}
@@ -94,10 +94,10 @@ export default function TechView() {
       </div>
 
       {!d.loaded ? (
-        <Notice title={t.notice.connecting} busy>{waitingText(t, d.live.error, d.fallbackIn) || null}</Notice>
+        <Notice title={t.notice.connecting} busy>{waitingText(t, d.live.error, d.fallbackIn, noSession) || null}</Notice>
       ) : !d.latest ? (
-        <Notice title={sim ? t.notice.startingSimulation : t.notice.waitingFirst} busy>
-          {sim ? null : waitingText(t, d.live.error, d.fallbackIn) || null}
+        <Notice title={sim ? t.notice.startingSimulation : noSession ? t.notice.noSession : t.notice.waitingFirst} busy={sim || !noSession}>
+          {sim ? null : waitingText(t, d.live.error, d.fallbackIn, noSession) || null}
         </Notice>
       ) : (
         <div className="grid grid-cols-1 items-start gap-4 min-[1100px]:grid-cols-12">

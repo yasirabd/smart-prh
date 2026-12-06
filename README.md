@@ -2,7 +2,7 @@
 
 Monitoring pipa resapan horisontal: the Smart-PRH dashboard (see `PRD Dasbor Smart-PRH.md`).
 
-Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, Recharts, and an SVG side view of the model.
+Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, SVG charts drawn by the app, and an SVG side view of the model.
 
 ## Pages
 
@@ -27,22 +27,22 @@ On landscape screens (1000 px and wider, at least 620 px tall) the exhibition pa
 The header of both pages has a **Live | Simulation** switch; the choice is kept in the browser.
 
 - **Simulation**: generated data every 5 s, Supabase is not used, a "Simulation" label stays visible.
-- **Live**: data from Supabase. If live data is unavailable for 15 s (not configured, unreachable, no rows, or the newest row is older than 150 s), the screen falls back to simulation with a band saying why, keeps retrying live, and returns to live as soon as a fresh row arrives. Right after **Start session** it waits 90 s instead, because the device sends only once a minute.
+- **Live**: data from Supabase. If live data is unavailable for 15 s (not configured, unreachable, no rows, or the newest row is older than 150 s), the screen falls back to simulation with a band saying why, keeps retrying live, and returns to live as soon as a fresh row arrives. Right after **Start session** it waits 90 s instead, because the device sends only once a minute. While the simulation is on screen the header shows the scenario menu (Auto demo during a fallback) and no session button; tap **Live** to bring up the Live screen with **Start session**, which stays for 15 s when there is no session.
 - `/tech` always shows the live connection state and the last Supabase error, even while simulation is on screen.
 
 ### Simulation scenarios
 
-With **Simulation** selected, a scenario menu appears in the header (both pages), grouped as Demo, Weather and Faults; the dots beside each entry are the lamps it ends on. The choice is kept in the browser. Switching does not reset the history: levels move from where they are to the new scenario over about a minute. Without live data the switch moves to Simulation by itself and plays Auto demo, with no menu, and moves back to Live when data arrives.
+With **Simulation** selected, a scenario menu appears in the header (both pages), grouped as Demo, Weather and Faults; the dots beside each entry are the lamps it ends on. The choice is kept in the browser. Switching does not reset the history: levels move from where they are to the new scenario over about a minute. Without live data the switch moves to Simulation by itself and plays Auto demo from normal rain, and moves back to Live when data arrives.
 
 | Menu entry (id) | S3 · S2 · S1 | Shows |
 | --- | --- | --- |
-| Auto demo (`auto`) | changes | 20-minute loop: no rain 3 min, normal rain 5, heavy rain 5, gutter blocked 4, recovery 3 |
+| Auto demo (`auto`) | changes | 20-minute loop that opens on normal rain: normal rain 5 min, heavy rain 5, inlet blocked 4, recovery 3, no rain 3 |
 | No rain (`dry`) | red · red · green | Nothing comes in; the pipe is empty |
 | Drizzle (`drizzle`) | yellow · yellow · green | Little water, soaks away at once |
 | Normal rain (`normal`) | green · green · green | The system works well |
 | Heavy rain (`heavy`) | green · green · yellow → red | More comes in than soaks away |
-| Gutter blocked (`gutter-blocked`) | green · red · green | Water in the gutter but not flowing in |
-| Infiltration blocked (`infiltration-blocked`) | green · green · red | Water cannot soak away and stays |
+| Inlet blocked (`inlet-blocked`) | green · red · green | Water in the gutter but not flowing in |
+| Infiltration clogged with sediment (`infiltration-blocked`) | green · green · red | Water cannot soak away and stays |
 
 Targets per scenario: `src/lib/scenarios.ts`; the model that eases toward them: `src/lib/demo.ts`.
 
@@ -50,7 +50,7 @@ Targets per scenario: `src/lib/scenarios.ts`; the model that eases toward them: 
 
 Test runs and exhibition runs land in the same `readings` table. A **session** limits what the screen shows to the exhibition:
 
-- **Start session** (header, both pages, while Live is selected) records a start time in the `sessions` table. From then on only rows created after that moment are shown; earlier test rows are not deleted, just hidden.
+- **Start session** (header, both pages, while the Live screen is up) records a start time in the `sessions` table. From then on only rows created after that moment are shown; earlier test rows are not deleted, just hidden.
 - **Stop** needs a second tap within 4 s ("Tap again to stop"). Without an active session, the screen shows simulation.
 - Sessions live in Supabase, so the tablet, a laptop and a phone all see the same one.
 - Rainfall "Since session start" subtracts the first session row's `rain_mm`.

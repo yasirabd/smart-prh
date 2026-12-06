@@ -14,7 +14,6 @@ export function Header({
   subtitle,
   latest,
   now,
-  mode,
   onModeChange,
   source,
   scenario,
@@ -24,12 +23,11 @@ export function Header({
   subtitle: string;
   latest: Reading | null;
   now: number;
-  mode: Mode;
   onModeChange: (m: Mode) => void;
   source: Source;
-  /** Scenario menu, shown while Simulation is chosen by hand. */
+  /** Scenario menu, shown while the simulation is on screen. */
   scenario?: ReactNode;
-  /** Session Start/Stop control, shown while Live is chosen (also during the simulation fallback). */
+  /** Session Start/Stop control, shown while the Live screen is up. */
   session?: ReactNode;
   link: { href: string; label: string };
 }) {
@@ -42,21 +40,24 @@ export function Header({
         <p className="hidden text-title-3 text-muted min-[1440px]:block">{subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-        {mode === "simulation" && scenario}
-        <p className="px-1 text-callout whitespace-nowrap text-muted" aria-live="polite">
-          {time === null ? (
-            t.noDataYet
-          ) : (
-            <>
-              {t.lastData} <span className="font-semibold text-fg">{t.ago(now - time)}</span>
-              <span className="sr-only"> {t.at(formatClock(time))}</span>
-            </>
-          )}
-        </p>
-        {mode === "live" && session}
+        {source === "simulation" && scenario}
+        {/* The age of the data matters for live data only; simulated rows are always fresh. */}
+        {source === "live" && (
+          <p className="px-1 text-callout whitespace-nowrap text-muted" aria-live="polite">
+            {time === null ? (
+              t.noDataYet
+            ) : (
+              <>
+                {t.lastData} <span className="font-semibold text-fg tabular-nums">{t.ago(now - time)}</span>
+                <span className="sr-only"> {t.at(formatClock(time))}</span>
+              </>
+            )}
+          </p>
+        )}
+        {source === "live" && session}
         {/* The switch shows what is on screen: with Live chosen but no live data,
             it sits on Simulation (Auto demo) and slides back when data arrives.
-            Tapping Simulation then makes it a manual choice, with scenarios. */}
+            Tapping Live brings up the Live screen, where a session is started. */}
         <ModeToggle mode={source} onChange={onModeChange} />
         <LanguageToggle />
         <Link

@@ -1,16 +1,19 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { useLocale } from "@/hooks/useLocale";
+import { useTween } from "@/hooks/useTween";
 import { HISTORY_WINDOW_MS, SENSORS, type SensorInfo } from "@/lib/config";
-import { formatClock, formatValue, rowTime } from "@/lib/format";
+import { formatClock, formatValue, isNum, rowTime } from "@/lib/format";
 import { COLOR_VAR, LAMPS, zones } from "@/lib/lamps";
-import type { Reading } from "@/lib/types";
+import type { Reading, SensorKey } from "@/lib/types";
 import { Card } from "./Card";
 
-const TICK = { fill: "var(--muted)", fontSize: 13 };
 const MINUTE = 60_000;
+/** A larger step in time is a different data set (mode or session change): no glide. */
+const MAX_GLIDE_MS = 3 * MINUTE;
+
+type Point = { t: number } & Record<SensorKey, number | null>;
 
 export const HistoryCharts = memo(function HistoryCharts({
   rows,
@@ -30,24 +33,25 @@ export const HistoryCharts = memo(function HistoryCharts({
   since?: number | null;
 }) {
   const { t } = useLocale();
-  // Last hour, or the session so far (at least 10 minutes wide) if it is younger.
-  const sessionStart = since !== null ? Math.min(since, now - 10 * MINUTE) : -Infinity;
-  const start = Math.max(now - HISTORY_WINDOW_MS, sessionStart);
-  const label = start === sessionStart ? t.history.thisSession : t.history.lastHour;
-  const ticks = useMemo(() => {
-    const out: number[] = [];
-    const step = now - start > 30 * MINUTE ? 10 * MINUTE : 2 * MINUTE;
-    const first = Math.ceil(start / step) * step;
-    for (let t = first; t <= now; t += step) out.push(t);
-    return out;
-  }, [start, now]);
-  const points = useMemo(
-    () =>
-      rows
-        .map((r) => ({ t: rowTime(r), s1_cm: r.s1_cm, s2_cm: r.s2_cm, s3_cm: r.s3_cm }))
-        .filter((p) => p.t >= start - MINUTE),
-    [rows, start],
+  const all = useMemo<Point[]>(
+    () => rows.map((r) => ({ t: rowTime(r), s1_cm: r.s1_cm, s2_cm: r.s2_cm, s3_cm: r.s3_cm })),
+    [rows],
   );
+  // The time axis and the end of the line glide to each new reading, so the
+  // line draws itself forward instead of jumping.
+  const end = useTween(now, undefined, MAX_GLIDE_MS) ?? now;
+  const lastT = all.length ? all[all.length - 1].t : null;
+  const head = useTween(lastT, undefined, MAX_GLIDE_MS) ?? lastT;
+
+  // Last hour, or the session so far (at least 10 minutes wide) if it is younger.
+  const sessionStart = since !== null ? Math.min(since, end - 10 * MINUTE) : -Infinity;
+  const start = Math.max(end - HISTORY_WINDOW_MS, sessionStart);
+  const label = start === sessionStart ? t.history.thisSession : t.history.lastHour;
+  const step = end - start > 30 * MINUTE ? 10 * MINUTE : 2 * MINUTE;
+  const ticks: number[] = [];
+  for (let tick = Math.ceil(start / step) * step; tick <= end; tick += step) ticks.push(tick);
+
+  const points = useMemo(() => all.filter((p) => p.t >= start - MINUTE), [all, start]);
 
   return (
     // One card, three charts on a shared time axis: only the last one shows the times.
@@ -61,11 +65,11 @@ export const HistoryCharts = memo(function HistoryCharts({
             key={s.key}
             sensor={s}
             points={points}
+            head={head}
             start={start}
-            now={now}
+            end={end}
             ticks={ticks}
             height={fill ? null : chartHeight}
-            latest={rows[rows.length - 1]?.[s.key]}
             showTimes={i === SENSORS.length - 1}
           />
         ))}
@@ -74,85 +78,124 @@ export const HistoryCharts = memo(function HistoryCharts({
   );
 });
 
+/** Line, point marks and the point at the head, as SVG paths in a 100 x 100 box. */
+function trace(points: Point[], key: SensorKey, head: number | null, start: number, end: number, max: number) {
+  const x = (t: number) => (((t - start) / (end - start)) * 100).toFixed(2);
+  const y = (v: number) => ((1 - Math.min(max, Math.max(0, v)) / max) * 100).toFixed(2);
+  let line = "";
+  let marks = "";
+  let tip: { x: string; y: string; value: number } | null = null;
+  let pen = false;
+  let prev: Point | null = null;
+  for (const p of points) {
+    const v = p[key];
+    if (head !== null && p.t > head) {
+      // Part of the way from the previous point to this one.
+      const from = prev?.[key];
+      if (prev && isNum(from) && isNum(v)) {
+        const value = from + ((v - from) * (head - prev.t)) / (p.t - prev.t);
+        line += `L${x(head)} ${y(value)}`;
+        tip = { x: x(head), y: y(value), value };
+      }
+      break;
+    }
+    if (isNum(v)) {
+      line += `${pen ? "L" : "M"}${x(p.t)} ${y(v)}`;
+      marks += `M${x(p.t)} ${y(v)}h0`;
+      tip = { x: x(p.t), y: y(v), value: v };
+      pen = true;
+    } else {
+      // A gap in the data breaks the line.
+      pen = false;
+      tip = null;
+    }
+    prev = p;
+  }
+  return { line, marks, tip };
+}
+
 function SensorChart({
   sensor,
   points,
+  head,
   start,
-  now,
+  end,
   ticks,
   height,
-  latest,
   showTimes,
 }: {
   sensor: SensorInfo;
-  points: { t: number; s1_cm: number | null; s2_cm: number | null; s3_cm: number | null }[];
+  points: Point[];
+  /** Time the line is drawn up to. */
+  head: number | null;
   start: number;
-  now: number;
+  end: number;
   ticks: number[];
   /** Fixed plot height, or null to share the parent's height. */
   height: number | null;
-  latest: number | null | undefined;
   showTimes: boolean;
 }) {
   const { t } = useLocale();
   const name = t.sensor[sensor.key];
+  const max = sensor.max;
+  const { line, marks, tip } = trace(points, sensor.key, head, start, end, max);
+  // Short shared-height plots have room for the ends only; the colour bands show the zones.
+  const yTicks = height === null ? [0, max] : [0, LAMPS[sensor.key].yellowAt, LAMPS[sensor.key].otherAt, max];
+  const top = (v: number) => `${(1 - v / max) * 100}%`;
+
   return (
     <section aria-label={t.history.of(name)} className={`flex flex-col pt-2 ${height === null ? "min-h-0 flex-1" : ""}`}>
       <div className="flex items-baseline justify-between gap-3 px-2">
         <h4 className="min-w-0 truncate text-subhead">
           <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{name}</span>
         </h4>
-        <span className="shrink-0 text-subhead font-semibold whitespace-nowrap">{formatValue(latest)} cm</span>
+        <span className="shrink-0 text-subhead font-semibold whitespace-nowrap tabular-nums">{formatValue(tip?.value)} cm</span>
       </div>
-      {/* When sharing height, the plot is absolutely placed so it has a definite size to measure. */}
-      <div style={height === null ? undefined : { height }} className={height === null ? "relative min-h-[48px] flex-1" : ""}>
-        <div className={height === null ? "absolute inset-0" : "h-full"}>
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={points} margin={{ top: 6, right: 12, bottom: showTimes ? 0 : 7, left: 0 }}>
-            {/* The lamp's colour zones behind the line. */}
-            {zones(sensor.key, sensor.max).map((z) => (
-              <ReferenceArea key={z.color} y1={z.from} y2={z.to} fill={COLOR_VAR[z.color]} fillOpacity={0.1} strokeOpacity={0} ifOverflow="hidden" />
-            ))}
-            <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis
-              dataKey="t"
-              type="number"
-              domain={[start, now]}
-              ticks={ticks}
-              allowDataOverflow
-              tickFormatter={(t: number) => formatClock(t, false)}
-              // Charts above the last one share its time axis: no labels, no reserved height.
-              tick={showTimes ? TICK : false}
-              tickLine={false}
-              axisLine={false}
-              height={showTimes ? 22 : 1}
-            />
-            <YAxis
-              type="number"
-              domain={[0, sensor.max]}
-              // Short shared-height plots have room for the ends only; the colour bands show the zones.
-              ticks={height === null ? [0, sensor.max] : [0, LAMPS[sensor.key].yellowAt, LAMPS[sensor.key].otherAt, sensor.max]}
-              interval={0}
-              allowDataOverflow
-              tick={TICK}
-              tickLine={false}
-              axisLine={false}
-              width={36}
-            />
-            <Area
-              dataKey={sensor.key}
-              type="monotone"
-              stroke="var(--accent)"
-              strokeWidth={2}
-              // No fill: the colour zones behind the line are the only tint.
-              fill="none"
-              // Live data is one point per minute: mark each one. Demo data is denser.
-              dot={points.length <= 120 ? { r: 2.5, fill: "var(--accent)", strokeWidth: 0 } : false}
-              isAnimationActive={false}
-              connectNulls={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+      {/* When sharing height, the plot is absolutely placed so it has a definite size. */}
+      <div style={height === null ? undefined : { height }} className={height === null ? "relative min-h-[48px] flex-1" : "relative"}>
+        <div
+          aria-hidden
+          className="absolute top-2 right-3 left-9 text-[13px] leading-none text-muted"
+          style={{ bottom: showTimes ? 22 : 7 }}
+        >
+          {yTicks.map((v) => (
+            <span key={v} className="absolute right-full -translate-y-1/2 pr-2" style={{ top: top(v) }}>
+              {v}
+            </span>
+          ))}
+          {/* Clipped left and right only, so the line at the top of the scale keeps its full width. */}
+          <div className="absolute inset-y-0 -right-1.5 left-0 overflow-x-clip">
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="absolute inset-y-0 left-0 h-full w-[calc(100%-6px)] overflow-visible"
+            >
+              {/* The lamp's colour zones behind the line. */}
+              {zones(sensor.key, max).map((z) => (
+                <rect key={z.color} x={0} width={100} y={(1 - z.to / max) * 100} height={((z.to - z.from) / max) * 100} fill={COLOR_VAR[z.color]} fillOpacity={0.1} />
+              ))}
+              {yTicks.map((v) => (
+                <line key={v} x1={0} x2={100} y1={(1 - v / max) * 100} y2={(1 - v / max) * 100} stroke="var(--line)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+              ))}
+              <g fill="none" stroke="var(--accent)" strokeLinecap="round" strokeLinejoin="round">
+                <path d={line} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+                {/* Live data is one point per minute: mark each one. Demo data is denser. */}
+                {points.length <= 120 && <path d={marks} strokeWidth={5} vectorEffect="non-scaling-stroke" />}
+                {tip && <path d={`M${tip.x} ${tip.y}h0`} strokeWidth={7} vectorEffect="non-scaling-stroke" />}
+              </g>
+            </svg>
+          </div>
+          {showTimes &&
+            ticks.map((tick) => {
+              const at = (tick - start) / (end - start);
+              // A label at the left edge would run into the scale's numbers.
+              if (at < 0.04) return null;
+              return (
+                <span key={tick} className="absolute top-full -translate-x-1/2 pt-2 tabular-nums" style={{ left: `${at * 100}%` }}>
+                  {formatClock(tick, false)}
+                </span>
+              );
+            })}
         </div>
       </div>
     </section>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { FALLBACK_AFTER_MS, FIRST_READING_WAIT_MS, STALE_AFTER_MS } from "@/lib/config";
 import { formatClock, rowTime } from "@/lib/format";
 import { rainSummary } from "@/lib/rain";
@@ -24,7 +24,7 @@ export type ScenarioInfo = Scenario & { phase: PhaseKey | null };
  */
 export function useDashboard() {
   const { t } = useLocale();
-  const { mode, setMode, liveSince } = useModePreference();
+  const { mode, setMode, liveSince, liveAsked } = useModePreference();
   const live = useLiveReadings(mode === "live");
   const now = useNow(1000);
   useWakeLock();
@@ -39,16 +39,24 @@ export function useDashboard() {
     goodUntil + FALLBACK_AFTER_MS,
     !live.latest && sessionStart !== null ? sessionStart + FIRST_READING_WAIT_MS : -Infinity,
   );
-  // Known to have no active session: no point waiting.
-  const fallback =
-    mode === "live" &&
-    (!live.configured || live.sessionState === "none" || now >= deadline);
+  // Known to have no active session: no point waiting, unless the operator
+  // just tapped Live. Then the Live screen stays up until the deadline, since
+  // that is where a session is started.
+  const noSession = live.sessionState === "none" && !(liveAsked && now < deadline);
+  const fallback = mode === "live" && (!live.configured || noSession || now >= deadline);
   const source: Source = mode === "simulation" || fallback ? "simulation" : "live";
 
-  // Scenarios are the operator's choice only in Simulation mode; a fallback
-  // from Live always plays Auto demo.
-  const { scenario: chosen, setScenario } = useScenarioPreference();
+  // A fallback from Live plays Auto demo. Picking another scenario there is a
+  // choice of Simulation mode, so the screen stops going back to live by itself.
+  const { scenario: chosen, setScenario: saveScenario } = useScenarioPreference();
   const scenario: ScenarioId = mode === "simulation" ? chosen : "auto";
+  const setScenario = useCallback(
+    (next: ScenarioId) => {
+      saveScenario(next);
+      if (mode !== "simulation" && next !== "auto") setMode("simulation");
+    },
+    [mode, saveScenario, setMode],
+  );
   const sim = useSimReadings(source === "simulation", scenario);
   const scenarioInfo: ScenarioInfo = { ...scenarioById(scenario), phase: scenarioAt(scenario, now).phase };
 

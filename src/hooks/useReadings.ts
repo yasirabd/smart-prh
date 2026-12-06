@@ -15,7 +15,7 @@ import {
 } from "@/lib/config";
 import { createDemoGenerator } from "@/lib/demo";
 import { normalizeReading, rowTime } from "@/lib/format";
-import type { ScenarioId } from "@/lib/scenarios";
+import { startAuto, type ScenarioId } from "@/lib/scenarios";
 import { getSupabase } from "@/lib/supabase";
 import type { ConnectionStatus, Reading, Session, SessionState } from "@/lib/types";
 
@@ -387,6 +387,7 @@ export function useSimReadings(
     if (!enabled) return;
     const gen = createDemoGenerator();
     const now = Date.now();
+    startAuto(now);
     const seed: Reading[] = [];
     for (let t = now - HISTORY_WINDOW_MS + DEMO_INTERVAL_MS; t <= now; t += DEMO_INTERVAL_MS) {
       seed.push(gen(t, "auto"));

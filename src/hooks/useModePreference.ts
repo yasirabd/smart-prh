@@ -20,15 +20,18 @@ function initialMode(): Mode {
 /**
  * The chosen data source, kept in localStorage so it carries across pages and
  * reloads. `?demo=1` forces simulation. Also returns when Live was last chosen,
- * which starts the fallback countdown.
+ * which starts the fallback countdown, and whether that was a tap on this page
+ * (`liveAsked`) rather than the saved choice.
  */
 export function useModePreference() {
   const [mode, setModeState] = useState<Mode>(initialMode);
   const [liveSince, setLiveSince] = useState(() => Date.now());
+  const [liveAsked, setLiveAsked] = useState(false);
 
   const setMode = useCallback((next: Mode) => {
     setModeState(next);
     if (next === "live") setLiveSince(Date.now());
+    setLiveAsked(next === "live");
     try {
       window.localStorage.setItem(KEY, next);
     } catch {
@@ -41,5 +44,5 @@ export function useModePreference() {
     }
   }, []);
 
-  return { mode, setMode, liveSince };
+  return { mode, setMode, liveSince, liveAsked };
 }

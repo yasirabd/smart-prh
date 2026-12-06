@@ -54,7 +54,7 @@ const en = {
     title: "Live data unavailable, showing simulation.",
     recovers: "The screen switches back to live data by itself.",
     notConfigured: "Supabase is not configured.",
-    noSession: "No active session. Press Start session to show live data.",
+    noSession: "No active session. Choose Live to start one.",
     unreachable: (error: string) => `Cannot reach Supabase: ${error}`,
     waitingFirst: (time: string) => `Session started at ${time}; waiting for the first reading.`,
     noRows: "No rows in the readings table yet.",
@@ -63,11 +63,13 @@ const en = {
   waiting: {
     unreachable: (error: string) => `Cannot reach Supabase: ${error}.`,
     everyMinute: "The device sends a reading every minute.",
+    startSession: "Press Start session to show live data.",
     simulationIn: (s: number) => `Showing simulation in ${s} s if no live data arrives.`,
   },
   notice: {
     connecting: "Connecting…",
     waitingFirst: "Waiting for first data",
+    noSession: "No active session",
     startingSimulation: "Starting simulation…",
     firstHint: "The screen updates by itself when the device sends its first reading.",
   },
@@ -127,7 +129,7 @@ const en = {
   scenario: {
     auto: {
       label: "Auto demo",
-      text: "A 20-minute story that repeats: dry, normal rain, heavy rain, blocked gutter, recovery.",
+      text: "A 20-minute story that repeats: normal rain, heavy rain, blocked inlet, recovery, no rain.",
     },
     dry: { label: "No rain", text: "No water comes in. The infiltration pipe is empty and ready." },
     drizzle: { label: "Drizzle", text: "Little water comes in, and it soaks away at once." },
@@ -136,15 +138,15 @@ const en = {
       label: "Heavy rain",
       text: "Water comes in faster than it soaks away, so the infiltration pipe fills up.",
     },
-    "gutter-blocked": {
-      label: "Gutter blocked",
-      text: "Water is in the gutter but does not flow in, so the gutter filter needs cleaning.",
+    "inlet-blocked": {
+      label: "Inlet blocked",
+      text: "Water is in the gutter but does not flow in, so the inlet needs cleaning.",
     },
     "infiltration-blocked": {
-      label: "Infiltration blocked",
-      text: "Water cannot soak away, so the infiltration pipe stays full and needs maintenance.",
+      label: "Infiltration clogged with sediment",
+      text: "Sediment blocks the holes, so water cannot soak away and the pipe stays full.",
     },
-    recovery: { label: "Recovery", text: "The gutter is clear again and water soaks away as before." },
+    recovery: { label: "Recovery", text: "The inlet is clear again and water soaks away as before." },
   } satisfies Record<ScenarioId | "recovery", { label: string; text: string }>,
 
   tech: {
@@ -217,7 +219,7 @@ const id: Messages = {
     title: "Data live tidak tersedia, menampilkan simulasi.",
     recovers: "Layar kembali ke data live dengan sendirinya.",
     notConfigured: "Supabase belum dikonfigurasi.",
-    noSession: "Tidak ada sesi aktif. Tekan Mulai sesi untuk menampilkan data live.",
+    noSession: "Tidak ada sesi aktif. Pilih Live untuk memulai sesi.",
     unreachable: (error) => `Supabase tidak terjangkau: ${error}`,
     waitingFirst: (time) => `Sesi dimulai pukul ${time}; menunggu data pertama.`,
     noRows: "Tabel readings masih kosong.",
@@ -226,11 +228,13 @@ const id: Messages = {
   waiting: {
     unreachable: (error) => `Supabase tidak terjangkau: ${error}.`,
     everyMinute: "Alat mengirim data setiap menit.",
+    startSession: "Tekan Mulai sesi untuk menampilkan data live.",
     simulationIn: (s) => `Simulasi ditampilkan dalam ${s} dtk jika data live tidak masuk.`,
   },
   notice: {
     connecting: "Menghubungkan…",
     waitingFirst: "Menunggu data pertama",
+    noSession: "Belum ada sesi aktif",
     startingSimulation: "Memulai simulasi…",
     firstHint: "Layar diperbarui sendiri begitu alat mengirim data pertamanya.",
   },
@@ -290,7 +294,7 @@ const id: Messages = {
   scenario: {
     auto: {
       label: "Demo otomatis",
-      text: "Cerita 20 menit yang berulang: kering, hujan normal, hujan deras, talang tersumbat, pulih.",
+      text: "Cerita 20 menit yang berulang: hujan normal, hujan deras, inlet tersumbat, pulih, tidak hujan.",
     },
     dry: { label: "Tidak hujan", text: "Tidak ada air masuk. Pipa resapan kosong dan siap menampung." },
     drizzle: { label: "Gerimis", text: "Air yang masuk sedikit dan langsung meresap." },
@@ -299,15 +303,15 @@ const id: Messages = {
       label: "Hujan deras",
       text: "Air masuk lebih cepat daripada resapannya, sehingga pipa resapan terisi.",
     },
-    "gutter-blocked": {
-      label: "Talang tersumbat",
-      text: "Ada air di talang tetapi tidak mengalir masuk. Saringan talang perlu dibersihkan.",
+    "inlet-blocked": {
+      label: "Inlet tersumbat",
+      text: "Ada air di talang tetapi tidak masuk. Inlet perlu dibersihkan.",
     },
     "infiltration-blocked": {
-      label: "Resapan buntu",
-      text: "Air tidak bisa meresap, sehingga pipa resapan tetap penuh dan perlu dirawat.",
+      label: "Resapan tersumbat sedimen",
+      text: "Sedimen menutup lubang resapan, sehingga air tidak meresap dan pipa tetap penuh.",
     },
-    recovery: { label: "Pulih", text: "Talang sudah bersih lagi dan air meresap seperti semula." },
+    recovery: { label: "Pulih", text: "Inlet sudah bersih lagi dan air meresap seperti semula." },
   },
 
   tech: {
