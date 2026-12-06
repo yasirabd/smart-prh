@@ -2,16 +2,16 @@
 
 import { useDashboard } from "@/hooks/useDashboard";
 import { SENSORS } from "@/lib/config";
+import { lampOf } from "@/lib/lamps";
 import { Header } from "./Header";
 import { HistoryCharts } from "./HistoryCharts";
-import { Lamp } from "./Lamp";
 import { ModelView } from "./model/ModelView";
 import { FallbackNotice, waitingText } from "./FallbackNotice";
 import { InfoBand } from "./InfoBand";
 import { Notice } from "./Notice";
 import { SessionControl } from "./SessionControl";
 import { RainCard } from "./RainCard";
-import { SensorCard } from "./SensorCard";
+import { StatusCard } from "./StatusCard";
 import { StaleBanner } from "./StaleBanner";
 
 export default function ExhibitionView() {
@@ -30,23 +30,20 @@ export default function ExhibitionView() {
   else
     body = (
       <>
-        <div className="grid grid-cols-2 gap-4">
-          <Lamp id="a" value={latest.lampu_a} stale={d.stale} />
-          <Lamp id="b" value={latest.lampu_b} stale={d.stale} />
-        </div>
-        <div className="grid grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-4 min-[1000px]:grid-cols-3">
           {SENSORS.map((s) => (
-            <SensorCard key={s.key} sensor={s} value={latest[s.key]} />
+            <StatusCard key={s.key} sensor={s} value={latest[s.key]} color={lampOf(latest, s.key)} stale={d.stale} />
           ))}
-          <RainCard rain={d.rain} sinceSession={d.rainSinceSession} />
         </div>
-        <div className="grid grid-cols-12 gap-4">
+        <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-12">
           <ModelView
-            className="col-span-7 h-[468px]"
+            className="h-[468px] min-[900px]:h-auto min-[900px]:min-h-[468px] min-[900px]:col-span-7"
             levels={{ s1: latest.s1_cm, s2: latest.s2_cm, s3: latest.s3_cm }}
+            lamps={{ s1: lampOf(latest, "s1_cm"), s2: lampOf(latest, "s2_cm"), s3: lampOf(latest, "s3_cm") }}
           />
-          <div className="col-span-5">
-            <HistoryCharts rows={d.rows} now={d.chartNow} since={d.sessionSince} />
+          <div className="flex flex-col gap-4 min-[900px]:col-span-5">
+            <RainCard rain={d.rain} sinceSession={d.rainSinceSession} />
+            <HistoryCharts rows={d.rows} now={d.chartNow} since={d.sessionSince} chartHeight={88} />
           </div>
         </div>
       </>

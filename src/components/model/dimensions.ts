@@ -1,17 +1,43 @@
+import type { LampColor } from "@/lib/types";
+
 /**
- * Model geometry in centimetres, side view: x to the right, y up, ground at
- * y = 0. Edit these numbers to match the physical Smart-PRH model; the 3D
- * scene and the 2D fallback both read from here.
+ * Model geometry in centimetres, side view: x to the right, y up, floor at
+ * y = 0. Taken from a photo of the physical model and the ESP32 thresholds,
+ * so the numbers are close but not measured: edit them to match.
  *
- * Water flows gutter -> inlet pipe -> vertical infiltration pipe -> horizontal
- * perforated pipe in the soil.
+ * Left to right, as in the photo:
+ * - Gutter (talang): a closed box on a rack, fed at its left end by the pump
+ *   hose. Its S3 standpipe sits on top, so above the box the level rises in
+ *   the standpipe.
+ * - Upper pipe from the S3 standpipe to the S2 standpipe.
+ * - Inlet pipe from the gutter's right end, past the S2 standpipe, into the
+ *   infiltration pipe at the inlet mouth.
+ * - Infiltration pipe (S1), standing in the infiltration box. At its foot a
+ *   horizontal perforated pipe lies in the box.
+ * - Under the rack: the reservoir with the pump. The box drains back into it.
+ *
+ * Each sensor level is measured from the bottom of its own vessel: S3 from the
+ * gutter floor, S2 from the bottom of the inlet pipe, S1 from the bottom of
+ * the infiltration pipe (the ESP32's S1_MULUT_INLET_CM and S1_PIPA_DATAR_CM).
  */
 export const DIM = {
-  gutter: { x0: -170, x1: -60, bottom: 14, depth: 25, width: 22 }, // S3, max 25 cm
-  inlet: { x0: -60, x1: -9, centerY: 8, diameter: 12 }, // S2, max 12 cm
-  infiltration: { x: 0, bottom: -126, height: 140, diameter: 18 }, // S1, max 140 cm
-  perforated: { x0: 9, x1: 180, centerY: -120, diameter: 12, holes: 14 },
-  soil: { x0: -30, x1: 200, bottom: -140, depth: 50 },
+  /** Rack legs under the gutter. */
+  rack: { x0: -124, x1: -62 },
+  gutter: { x0: -130, x1: -58, bottom: 94, depth: 16 },
+  /** S3 standpipe on the gutter. */
+  s3Pipe: { x: -90, diameter: 18, top: 150 },
+  /** Upper pipe between the S3 and S2 standpipes. */
+  upper: { centerY: 129, diameter: 12 },
+  inlet: { bottom: 94, diameter: 12 },
+  /** S2 standpipe on the inlet pipe. */
+  s2Pipe: { x: -34, diameter: 14, top: 148 },
+  /** S1: the vertical infiltration pipe. Inlet mouth 97 cm above its bottom. */
+  infiltration: { x: 0, bottom: 3, height: 149, diameter: 15 },
+  /** Horizontal perforated pipe in the box, 11.4 cm inside. */
+  perforated: { x1: 66, diameter: 11.4, holes: 8 },
+  box: { x0: -14, x1: 74, height: 26 },
+  /** Reservoir (tub) with the pump, under the rack. */
+  tub: { x0: -116, x1: -70, height: 13 },
 } as const;
 
 export interface Levels {
@@ -19,6 +45,9 @@ export interface Levels {
   s2: number | null;
   s3: number | null;
 }
+
+/** Lamp colour per sensor, shown on the sensor caps. */
+export type Lamps = Record<"s1" | "s2" | "s3", LampColor | null>;
 
 export const clampLevel = (v: number | null, max: number) =>
   v === null || !Number.isFinite(v) ? 0 : Math.min(max, Math.max(0, v));

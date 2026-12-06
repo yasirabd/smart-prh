@@ -31,7 +31,7 @@ export function SessionControl({ live, now }: { live: LiveState; now: number }) 
         type="button"
         disabled={live.busy}
         onClick={() => void live.startSession()}
-        className="pressable flex h-11 items-center gap-2 rounded-full bg-accent px-5 text-callout font-semibold whitespace-nowrap text-white disabled:opacity-50"
+        className="pressable flex h-11 shrink-0 items-center gap-2 rounded-full bg-accent px-5 text-callout font-semibold whitespace-nowrap text-white disabled:opacity-50"
       >
         <svg width="12" height="14" viewBox="0 0 12 14" aria-hidden fill="currentColor">
           <path d="M1 1.7v10.6a1 1 0 0 0 1.5.86l9-5.3a1 1 0 0 0 0-1.72l-9-5.3A1 1 0 0 0 1 1.7Z" />
@@ -43,7 +43,7 @@ export function SessionControl({ live, now }: { live: LiveState; now: number }) 
 
   const started = Date.parse(live.session.started_at);
   return (
-    <div className="flex h-11 items-center gap-3 rounded-full bg-track py-0.5 pr-0.5 pl-4">
+    <div className="flex h-11 shrink-0 items-center gap-3 rounded-full bg-track py-0.5 pr-0.5 pl-4">
       <span className="flex items-center gap-2 text-callout whitespace-nowrap">
         <span aria-hidden className="size-2 rounded-full bg-lamp-green" />
         <span className="font-semibold">Session</span>

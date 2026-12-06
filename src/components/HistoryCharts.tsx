@@ -1,9 +1,10 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ReferenceArea, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { HISTORY_WINDOW_MS, SENSORS, type SensorInfo } from "@/lib/config";
 import { formatClock, formatValue, rowTime } from "@/lib/format";
+import { COLOR_VAR, LAMPS, zones } from "@/lib/lamps";
 import type { Reading } from "@/lib/types";
 import { Card } from "./Card";
 
@@ -71,11 +72,11 @@ function SensorChart({
 }) {
   return (
     <Card label={`${sensor.name} history`} className="!px-4 !py-3">
-      <div className="flex items-baseline justify-between px-2">
-        <h3 className="text-body">
+      <div className="flex items-baseline justify-between gap-3 px-2">
+        <h3 className="min-w-0 truncate text-body">
           <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{sensor.name} · {label}</span>
         </h3>
-        <span className="text-body font-semibold">{formatValue(latest)} cm</span>
+        <span className="shrink-0 text-body font-semibold whitespace-nowrap">{formatValue(latest)} cm</span>
       </div>
       <div style={{ height }} className="mt-1">
         <ResponsiveContainer width="100%" height="100%">
@@ -86,6 +87,10 @@ function SensorChart({
                 <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
               </linearGradient>
             </defs>
+            {/* The lamp's colour zones behind the line. */}
+            {zones(sensor.key, sensor.max).map((z) => (
+              <ReferenceArea key={z.color} y1={z.from} y2={z.to} fill={COLOR_VAR[z.color]} fillOpacity={0.1} strokeOpacity={0} ifOverflow="hidden" />
+            ))}
             <CartesianGrid vertical={false} stroke="var(--line)" />
             <XAxis
               dataKey="t"
@@ -102,7 +107,8 @@ function SensorChart({
             <YAxis
               type="number"
               domain={[0, sensor.max]}
-              ticks={[0, sensor.max / 2, sensor.max]}
+              ticks={[0, LAMPS[sensor.key].yellowAt, LAMPS[sensor.key].otherAt, sensor.max]}
+              interval={0}
               allowDataOverflow
               tick={TICK}
               tickLine={false}

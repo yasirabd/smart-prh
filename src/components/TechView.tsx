@@ -30,8 +30,9 @@ const COLUMNS = [
   { key: "s1_cm", num: true },
   { key: "s2_cm", num: true },
   { key: "s3_cm", num: true },
-  { key: "lampu_a", num: false },
-  { key: "lampu_b", num: false },
+  { key: "lampu_s1", num: false },
+  { key: "lampu_s2", num: false },
+  { key: "lampu_s3", num: false },
   { key: "rain_mm", num: true },
 ];
 
@@ -64,7 +65,7 @@ export default function TechView() {
       <FallbackNotice reason={d.fallbackReason} recoverable={d.live.configured && d.live.sessionState !== "none"} />
       {d.stale && d.lastTime !== null && <StaleBanner since={d.lastTime} />}
 
-      <div className="grid grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 gap-4 min-[900px]:grid-cols-3 min-[1200px]:grid-cols-5">
         <Stat label="Live connection" value={st.title} detail={d.live.error ? `Error: ${d.live.error}` : st.detail} />
         <Stat
           label="Last data"
@@ -108,8 +109,8 @@ export default function TechView() {
           {sim ? null : waitingText(d.live.error, d.fallbackIn) || null}
         </Notice>
       ) : (
-        <div className="grid grid-cols-12 items-start gap-4">
-          <Card label={`Last ${TABLE_ROWS} rows`} className="col-span-7 !p-0">
+        <div className="grid grid-cols-1 items-start gap-4 min-[1100px]:grid-cols-12">
+          <Card label={`Last ${TABLE_ROWS} rows`} className="min-w-0 !p-0 min-[1100px]:col-span-7">
             <h2 className="px-6 pt-5 pb-3 text-title-3 font-semibold">
               Last {TABLE_ROWS} rows{sim && <span className="font-normal text-muted"> · simulation</span>}
             </h2>
@@ -132,8 +133,9 @@ export default function TechView() {
                       <td className="px-3 py-1.5 text-right">{formatValue(r.s1_cm)}</td>
                       <td className="px-3 py-1.5 text-right">{formatValue(r.s2_cm)}</td>
                       <td className="px-3 py-1.5 text-right">{formatValue(r.s3_cm)}</td>
-                      <td className="px-3 py-1.5">{r.lampu_a ?? "—"}</td>
-                      <td className="px-3 py-1.5">{r.lampu_b ?? "—"}</td>
+                      <td className="px-3 py-1.5">{r.lampu_s1 ?? "—"}</td>
+                      <td className="px-3 py-1.5">{r.lampu_s2 ?? "—"}</td>
+                      <td className="px-3 py-1.5">{r.lampu_s3 ?? "—"}</td>
                       <td className="px-3 py-1.5 text-right">{formatValue(r.rain_mm, 2)}</td>
                     </tr>
                   ))}
@@ -141,7 +143,7 @@ export default function TechView() {
               </table>
             </div>
           </Card>
-          <div className="col-span-5">
+          <div className="min-w-0 min-[1100px]:col-span-5">
             <HistoryCharts rows={d.rows} now={d.chartNow} since={d.sessionSince} chartHeight={140} />
           </div>
         </div>

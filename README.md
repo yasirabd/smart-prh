@@ -8,7 +8,7 @@ Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, Recharts, and an SV
 
 | URL | For |
 | --- | --- |
-| `/` | Exhibition view: lamps A and B, S1–S3, rainfall, side view of the model, last-hour history |
+| `/` | Exhibition view: one lamp per sensor (S3 gutter, S2 inlet, S1 infiltration) with its level, rainfall, side view of the model, last-hour history |
 | `/tech` | Team view: connection status, last data, last 50 rows, history |
 | `?demo=1` | Selects Simulation (same as the header switch) |
 
@@ -36,6 +36,9 @@ Test runs and exhibition runs land in the same `readings` table. A **session** l
 
    ```sql
    alter table readings add column if not exists rain_mm real;
+   alter table readings add column if not exists lampu_s1 text;
+   alter table readings add column if not exists lampu_s2 text;
+   alter table readings add column if not exists lampu_s3 text;
    alter publication supabase_realtime add table readings;
 
    create table if not exists sessions (
@@ -90,6 +93,16 @@ After changing an environment variable, retry the deployment so the new value is
 ## Tuning
 
 - Sensor maxima, timings: `src/lib/config.ts`
-- Lamp texts: `src/lib/lamps.ts`
+- Lamp thresholds and texts: `src/lib/lamps.ts`. The ESP32 (`main_program.ino`) has the same thresholds and sends the colours; change both together.
+
+## Lamps
+
+One lamp per sensor. The ESP32 sends `lampu_s1`, `lampu_s2`, `lampu_s3` (`hijau`, `kuning`, `merah`). Rows without a lamp value are coloured by the dashboard from the level, with the same thresholds.
+
+| Sensor | Lamp | Green | Yellow | Red |
+| --- | --- | --- | --- | --- |
+| S3 gutter | Water source | ≥ 12 cm: water source present | 6–12 cm | < 6 cm: no water source |
+| S2 inlet pipe | Inflow | ≥ 4 cm: water is flowing in | 2–4 cm | < 2 cm: no water flowing in |
+| S1 infiltration pipe | Infiltration | < 35 cm: horizontal pipe infiltrates well | 35–60 cm | ≥ 60 cm: infiltrates poorly |
 - Model proportions (cm, assumed — measure the real model and edit): `src/components/model/dimensions.ts`
 - Simulation data: `src/lib/demo.ts`; fallback delay: `FALLBACK_AFTER_MS` in `src/lib/config.ts`

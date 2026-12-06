@@ -10,8 +10,12 @@ export interface Reading {
   s2_cm: number | null;
   /** Water level in the gutter, cm. */
   s3_cm: number | null;
-  lampu_a: string | null;
-  lampu_b: string | null;
+  /** Lamp of S1 (infiltration): hijau, kuning or merah. */
+  lampu_s1: string | null;
+  /** Lamp of S2 (inflow). */
+  lampu_s2: string | null;
+  /** Lamp of S3 (water source). */
+  lampu_s3: string | null;
   /** Total rainfall since the device was switched on, mm. */
   rain_mm: number | null;
 }

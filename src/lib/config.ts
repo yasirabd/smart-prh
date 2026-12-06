@@ -8,16 +8,17 @@ export interface SensorInfo {
   max: number;
 }
 
+/** In the order water flows: gutter, inlet pipe, infiltration pipe. */
 export const SENSORS: readonly SensorInfo[] = [
-  { key: "s1_cm", id: "S1", name: "Infiltration pipe", max: 140 },
-  { key: "s2_cm", id: "S2", name: "Inlet pipe", max: 12 },
-  { key: "s3_cm", id: "S3", name: "Gutter", max: 25 },
+  { key: "s3_cm", id: "S3", name: "Gutter", max: 24 },
+  { key: "s2_cm", id: "S2", name: "Inlet pipe", max: 8 },
+  { key: "s1_cm", id: "S1", name: "Infiltration pipe", max: 100 },
 ];
 
 export const SENSOR_MAX: Record<SensorKey, number> = {
-  s1_cm: 140,
-  s2_cm: 12,
-  s3_cm: 25,
+  s1_cm: 100,
+  s2_cm: 8,
+  s3_cm: 24,
 };
 
 /** The ESP32 sends one row per minute. */

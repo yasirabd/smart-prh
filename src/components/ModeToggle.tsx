@@ -14,7 +14,7 @@ const OPTIONS: { value: Mode; label: string }[] = [
 export function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
   const index = Math.max(0, OPTIONS.findIndex((o) => o.value === mode));
   return (
-    <div role="group" aria-label="Data source" className="relative grid h-11 grid-cols-2 rounded-full bg-track p-0.5">
+    <div role="group" aria-label="Data source" className="relative grid h-11 shrink-0 grid-cols-2 rounded-full bg-track p-0.5">
       <span
         aria-hidden
         className="absolute inset-y-0.5 left-0.5 rounded-full bg-thumb shadow-[0_3px_8px_rgb(0_0_0/0.12),0_3px_1px_rgb(0_0_0/0.04)] transition-transform duration-(--spring-duration) ease-spring"
@@ -28,7 +28,7 @@ export function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (m: Mode)
             type="button"
             aria-pressed={active}
             onClick={() => onChange(o.value)}
-            className={`pressable relative rounded-full px-5 text-callout font-semibold ${
+            className={`pressable relative rounded-full px-5 text-callout font-semibold whitespace-nowrap ${
               active ? "text-fg" : "text-muted hover:text-fg"
             }`}
           >

@@ -30,14 +30,14 @@ export function Header({
 }) {
   const t = latest ? rowTime(latest) : null;
   return (
-    <header className="material-bar scroll-edge sticky top-0 z-20 -mx-5 -mt-5 flex h-[68px] items-center justify-between gap-6 px-7">
+    <header className="material-bar scroll-edge sticky top-0 z-20 -mx-5 -mt-5 flex min-h-[68px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-7 py-3">
       <div className="flex items-baseline gap-4">
         <h1 className="text-large-title font-bold">Smart-PRH</h1>
         <p className="hidden text-title-3 text-muted min-[1440px]:block">{subtitle}</p>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
         {source === "simulation" && (
-          <span className="rounded-full bg-accent/12 px-3.5 py-1.5 text-callout font-semibold text-accent">
+          <span className="shrink-0 rounded-full bg-accent/12 px-3.5 py-1.5 text-callout font-semibold text-accent">
             Simulation
           </span>
         )}
@@ -55,7 +55,7 @@ export function Header({
         <ModeToggle mode={mode} onChange={onModeChange} />
         <Link
           href={link.href}
-          className="pressable flex h-11 items-center gap-1 rounded-full pr-2 pl-3 text-callout whitespace-nowrap text-accent hover:underline"
+          className="pressable flex h-11 shrink-0 items-center gap-1 rounded-full pr-2 pl-3 text-callout whitespace-nowrap text-accent hover:underline"
         >
           {link.label}
           <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

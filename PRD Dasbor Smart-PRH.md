@@ -8,14 +8,14 @@ The dashboard must be ready on a tablet by Saturday, 5 December 2026. Because ti
 
 **Problem.** The ESP32 on the Smart-PRH model sends readings from three sensors to Supabase, but no screen shows them yet. Exhibition visitors cannot see whether water is entering and infiltrating properly, and the team cannot check whether data is actually arriving.
 
-**Solution.** A web app that reads the `readings` table in Supabase and shows lamps A and B, the three sensor values, rainfall, a history chart, and a side-view drawing of the model. It has two pages: an exhibition view for visitors and judges, and a technical view for the team.
+**Solution.** A web app that reads the `readings` table in Supabase and shows three lamps (one per sensor), the three sensor values, rainfall, a history chart, and a side-view drawing of the model. It has two pages: an exhibition view for visitors and judges, and a technical view for the team.
 
 **Success criteria**
 
 | Measure | Target |
 | --- | --- |
 | Delay from a new row landing in Supabase to the lamp colour changing on screen | 3 seconds at most |
-| Readability of the exhibition view | sensor values at least 56 px tall, lamp colour names at least 40 px, lamp diameter at least 160 px on a 1280 × 800 screen, so they read from 2 metres |
+| Readability of the exhibition view | sensor values at least 56 px tall, lamp colour names at least 40 px, lamp diameter at least 110 px (three lamps side by side) on a 1280 × 800 screen, so they read from 2 metres |
 | Endurance | runs for 8 hours without a manual reload |
 | Recovery after an internet drop | reconnects by itself within 10 seconds of the internet returning |
 | Honest data | a "data stopped" warning appears when no new row has arrived for more than 150 seconds (two missed rows at one row per minute) |
@@ -33,10 +33,10 @@ The 3-second delay is checked by comparing a row's `created_at` with the tablet 
 
 | Path | For | Contents |
 | --- | --- | --- |
-| `/` | Visitors and judges | Lamps A and B, three sensor values, rainfall card, model drawing, history chart |
+| `/` | Visitors and judges | Three lamps with their sensor values, rainfall card, model drawing, history chart |
 | `/tech`nical | Team | Connection status, time of last data, table of the last 50 rows, history chart |
 
-Both pages are laid out for a tablet in landscape. On `/`, the two lamps, the three sensor cards, and the rainfall card fit on one screen without scrolling at 1280 × 800 (assumed, since the tablet model is not yet known); the model drawing and charts sit beside or below them. All on-screen text is in English.
+Both pages are laid out for a tablet in landscape. On `/`, the three lamp cards fit on one screen without scrolling at 1280 × 800 (assumed, since the tablet model is not yet known); the model drawing and charts sit beside or below them. All on-screen text is in English.
 
 ### Visual design
 
@@ -51,27 +51,30 @@ The look is clean and minimal, in the spirit of Apple's Human Interface Guidelin
 
 ### User stories and acceptance criteria
 
-**US-1. As a visitor, I want to see lamp A and lamp B so that I know the current state of inflow and infiltration.**
+**US-1. As a visitor, I want to see one lamp per sensor so that I know whether there is a water source, whether water flows in, and whether the horizontal pipe infiltrates well.**
 
-- Two lamps sit side by side, titled "Inflow" and "Infiltration".
-- Colours follow the `lampu_a` and `lampu_b` columns of the newest row: green, yellow, or red (stored as `hijau`, `kuning`, `merah`).
-- Under each lamp, one sentence says what the colour means, for example "Inlet pipe is blocked".
+- Three lamps sit side by side in the order water flows: S3 gutter ("Water source"), S2 inlet pipe ("Inflow"), S1 infiltration pipe ("Infiltration").
+- Colours follow the `lampu_s3`, `lampu_s2` and `lampu_s1` columns of the newest row: green, yellow, or red (stored as `hijau`, `kuning`, `merah`). When a column is empty, the dashboard computes the colour from the level with the thresholds below.
+- Under each lamp, one sentence says what the colour means, for example "No water flowing in".
 - Colour is not the only signal: the colour name is also written as text.
 - Any value outside those three colours is shown grey with the text "No data yet".
 
-The sentence under each lamp comes from this table, because the database stores only the colour:
+The ESP32 sets each colour from the water level. The sentence under each lamp comes from this table, because the database stores only the colour:
 
 | Lamp | `hijau` (green) | `kuning` (yellow) | `merah` (red) |
 | --- | --- | --- | --- |
-| A · Inflow | Inflow is normal | Inlet pipe is partly blocked | Inlet pipe is blocked |
-| B · Infiltration | Water is infiltrating well | Infiltration is slowing | Infiltration is poor or the pipe is full |
+| S3 · Water source | ≥ 12 cm · Water source present | 6–12 cm · Little water in the gutter | < 6 cm · No water source |
+| S2 · Inflow | ≥ 4 cm · Water is flowing in | 2–4 cm · Little water flowing in | < 2 cm · No water flowing in |
+| S1 · Infiltration | < 35 cm · Horizontal pipe infiltrates well | 35–60 cm · Infiltration is slowing | ≥ 60 cm · Horizontal pipe infiltrates poorly |
 
-While the data-stopped warning is active, both lamps are dimmed to 40% opacity and labelled "Last known", so a stale colour is never shown as current. After 15 more seconds the screen falls back to simulation (US-6).
+For S1 more water is worse: water that stays high in the infiltration pipe means the horizontal pipe is not letting it into the soil.
+
+While the data-stopped warning is active, all lamps are dimmed to 40% opacity and labelled "Last known", so a stale colour is never shown as current. After 15 more seconds the screen falls back to simulation (US-6).
 
 **US-2. As a visitor, I want to see the water level at three points so that I understand where the lamp colours come from.**
 
-- Three cards: S1 infiltration pipe, S2 inlet pipe, S3 gutter.
-- Each card shows the value in cm with one decimal place and a fill bar.
+- Each lamp card also shows its sensor: S3 gutter, S2 inlet pipe, S1 infiltration pipe.
+- Each card shows the value in cm with one decimal place, on a scale coloured with the lamp's green, yellow and red zones and a marker at the current level. The history charts show the same zones behind the line.
 - An empty value (`null`) is shown as a dash, not 0.
 
 **US-3. As a visitor, I want to see a drawing of the model so that I can match the screen to the model in front of me.**
@@ -181,8 +184,9 @@ The `readings` table is already defined in the assembly guide:
 | `s1_cm` | real | Infiltration pipe |
 | `s2_cm` | real | Inlet pipe |
 | `s3_cm` | real | Gutter |
-| `lampu_a` | text | `hijau`, `kuning`, or `merah` |
-| `lampu_b` | text | `hijau`, `kuning`, or `merah` |
+| `lampu_s1` | text | S1 lamp: `hijau`, `kuning`, or `merah`. New column |
+| `lampu_s2` | text | S2 lamp. New column |
+| `lampu_s3` | text | S3 lamp. New column |
 | `rain_mm` | real | Total rainfall since the device was switched on, in mm. New column |
 
 - **Initial load:** the newest rows, capped at 300, ordered by `created_at` descending. The dashboard keeps the last 60 minutes before the newest row (about 60 rows at one row per minute), and always the newest 50 for the technical table.
@@ -208,10 +212,12 @@ Rows from Realtime and from the refetch fallback are merged by `id`, so no row i
 
 The rainfall column is added once in the SQL Editor: `alter table readings add column rain_mm real;` The rain gauge is a tipping bucket on GPIO27. The ESP32 multiplies the tip count by the gauge's millimetres per tip, a figure printed in the seller's listing, and sends the total.
 
-Example of one row as the ESP32 sends it. `lampu_b` may be empty before the first infiltration measurement, and `rain_mm` is empty when no gauge is fitted.
+The lamp columns are added once in the SQL Editor: `alter table readings add column lampu_s1 text, add column lampu_s2 text, add column lampu_s3 text;` The old `lampu_a` and `lampu_b` columns are no longer filled.
+
+Example of one row as the ESP32 sends it. `s1_cm` and `lampu_s1` are empty when the TF-Luna gives no reading, and `rain_mm` is empty when no gauge is fitted.
 
 ```json
-{"s1_cm": 52.0, "s2_cm": 9.5, "s3_cm": 20.0, "lampu_a": "hijau", "lampu_b": "hijau", "rain_mm": 3.3}
+{"s1_cm": 22.0, "s2_cm": 4.6, "s3_cm": 14.0, "lampu_s1": "hijau", "lampu_s2": "hijau", "lampu_s3": "hijau", "rain_mm": 3.3}
 ```
 
 ### Security and privacy
@@ -231,7 +237,7 @@ Status on 6 December 2026: the dates in this table are the plan made on 3 Decemb
 
 | Phase | When | Scope | Done when |
 | --- | --- | --- | --- |
-| MVP | Thursday, 3 December | Project created and hosted, Supabase connection, lamps A and B, three sensor values, data-stopped warning, simulation mode | US-1, US-2, US-5 (without the table), and US-6 pass on the tablet |
+| MVP | Thursday, 3 December | Project created and hosted, Supabase connection, three lamps, three sensor values, data-stopped warning, simulation mode | US-1, US-2, US-5 (without the table), and US-6 pass on the tablet |
 | Complete | Friday, 4 December | History chart, model drawing, rainfall card, `/tech`nical page | US-3, US-4, US-5, and US-7 pass |
 | Test | Friday evening, 4 December | Tablet left running for 1 hour on the hotspot that will be used, then the hotspot turned off for 1 minute and back on | No manual reload, the connection recovers by itself |
 | v1.1 | After the exhibition | Chart range choice (1 hour, 1 day), markers on the chart where a lamp changed colour | Not scheduled |

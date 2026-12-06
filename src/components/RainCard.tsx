@@ -2,11 +2,12 @@ import { formatValue } from "@/lib/format";
 import type { RainSummary } from "@/lib/rain";
 import { Card } from "./Card";
 
+/** Rainfall: total (since the session start when there is one) and intensity, side by side. */
 export function RainCard({ rain, sinceSession = false }: { rain: RainSummary; sinceSession?: boolean }) {
   return (
-    <Card label="Rainfall" className="flex flex-col">
+    <Card label="Rainfall" className="!py-5">
       <h3 className="text-title-3 font-semibold">Rainfall</h3>
-      <div className="mt-3 grid gap-3">
+      <div className="mt-2 grid grid-cols-2 gap-4">
         <Figure label={sinceSession ? "Since session start" : "Total"} value={formatValue(rain.total)} unit="mm" show={rain.total !== null} />
         <Figure label="Intensity" value={formatValue(rain.intensity, 0)} unit="mm/h" show={rain.intensity !== null} />
       </div>
