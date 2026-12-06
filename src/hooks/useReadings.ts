@@ -16,31 +16,15 @@ import {
 import { createDemoGenerator } from "@/lib/demo";
 import { normalizeReading, rowTime } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase";
-import type { ConnectionStatus, Reading } from "@/lib/types";
-
-export interface ReadingsState {
-  /** Rows in memory, oldest first. */
-  rows: Reading[];
-  latest: Reading | null;
-  status: ConnectionStatus;
-  /** True once the first load finished (even if it returned no rows). */
-  loaded: boolean;
-  error: string | null;
-  demo: boolean;
-}
+import type { ConnectionStatus, Reading, Session, SessionState } from "@/lib/types";
 
 /**
- * Loads the recent history once, then keeps it current through Supabase
- * Realtime, falling back to refetching every 2 s. Rows are merged by id and
- * anything older than 60 minutes before the newest row is dropped (the newest
- * 50 are always kept for the technical table).
+ * Rows in memory, oldest first, merged by id. Anything older than 60 minutes
+ * before the newest row is dropped (the newest 50 are always kept for the
+ * technical table).
  */
-export function useReadings(demo: boolean): ReadingsState {
-  const configured = getSupabase() !== null;
+function useRowStore() {
   const [rows, setRows] = useState<Reading[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [liveStatus, setLiveStatus] = useState<ConnectionStatus>("connecting");
   const mapRef = useRef(new Map<number, Reading>());
 
   const merge = useCallback((incoming: readonly Reading[]) => {
@@ -66,30 +50,58 @@ export function useReadings(demo: boolean): ReadingsState {
     setRows(kept);
   }, []);
 
-  // Demo mode: generated data, never touches Supabase.
-  useEffect(() => {
-    if (!demo) return;
+  const reset = useCallback(() => {
     mapRef.current.clear();
-    const gen = createDemoGenerator();
-    const now = Date.now();
-    const seed: Reading[] = [];
-    for (let t = now - HISTORY_WINDOW_MS + DEMO_INTERVAL_MS; t <= now; t += DEMO_INTERVAL_MS) {
-      seed.push(gen(t));
-    }
-    const first = setTimeout(() => {
-      merge(seed);
-      setLoaded(true);
-    }, 0);
-    const timer = setInterval(() => merge([gen(Date.now())]), DEMO_INTERVAL_MS);
-    return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-    };
-  }, [demo, merge]);
+    setRows([]);
+  }, []);
 
-  // Live mode.
+  return { rows, merge, reset };
+}
+
+export interface LiveState {
+  rows: Reading[];
+  latest: Reading | null;
+  /** Live connection state; "off" when the live source is switched off. */
+  status: ConnectionStatus;
+  configured: boolean;
+  /** True once the first fetch finished, whether it succeeded or failed. */
+  attempted: boolean;
+  error: string | null;
+  /** Active exhibition session; only its rows are loaded. */
+  session: Session | null;
+  /** "unsupported" when the sessions table does not exist: all rows are shown. */
+  sessionState: SessionState;
+  sessionError: string | null;
+  /** rain_mm of the session's first row, for "rain since session start". */
+  rainBaseline: number | null;
+  busy: boolean;
+  startSession: () => Promise<void>;
+  stopSession: () => Promise<void>;
+}
+
+const isMissingTable = (e: { code?: string; message?: string }) =>
+  e.code === "42P01" || e.code === "PGRST205" || /does not exist|could not find the table/i.test(e.message ?? "");
+
+/**
+ * Supabase source: loads recent history, then keeps it current through
+ * Realtime, falling back to refetching every 2 s. Reconnects by itself.
+ */
+export function useLiveReadings(enabled: boolean): LiveState {
+  const configured = getSupabase() !== null;
+  const { rows, merge, reset } = useRowStore();
+  const [attempted, setAttempted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [liveStatus, setLiveStatus] = useState<ConnectionStatus>("connecting");
+  const [session, setSession] = useState<Session | null>(null);
+  const [sessionState, setSessionState] = useState<SessionState>("unknown");
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const [rainBaseline, setRainBaseline] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  /** Refetch now; set by the live effect while it runs. */
+  const refreshRef = useRef<() => Promise<void>>(async () => {});
+
   useEffect(() => {
-    if (demo) return;
+    if (!enabled) return;
     const sb = getSupabase();
     if (!sb) return;
 
@@ -99,6 +111,64 @@ export function useReadings(demo: boolean): ReadingsState {
     let pollTimer: ReturnType<typeof setTimeout> | undefined;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let fetching = false;
+    // undefined = not known yet; null = no active session.
+    let current: Session | null | undefined;
+    let sessionsSupported = true;
+    let baselineFor: number | null = null;
+
+    /** Load the active session; on a change, start a fresh row store. */
+    const syncSession = async () => {
+      const { data, error: err } = await sb
+        .from("sessions")
+        .select("id, started_at, ended_at")
+        .is("ended_at", null)
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .abortSignal(AbortSignal.timeout(FETCH_TIMEOUT_MS));
+      if (disposed) return;
+      if (err) {
+        if (isMissingTable(err)) {
+          sessionsSupported = false;
+          current = null;
+          setSessionState("unsupported");
+          setSessionError("Sessions table missing: showing all readings. Run the SQL in the README.");
+        } else {
+          setSessionError(err.message || "Could not load the session");
+        }
+        return;
+      }
+      sessionsSupported = true;
+      setSessionError(null);
+      const raw = (data ?? [])[0] as Record<string, unknown> | undefined;
+      const next: Session | null =
+        raw && typeof raw.started_at === "string"
+          ? { id: Number(raw.id), started_at: raw.started_at, ended_at: null }
+          : null;
+      if (current === undefined || (current?.id ?? null) !== (next?.id ?? null)) {
+        reset();
+        baselineFor = null;
+        setRainBaseline(null);
+      }
+      current = next;
+      setSession(next);
+      setSessionState(next ? "active" : "none");
+    };
+
+    /** rain_mm of the first row in the session. */
+    const syncBaseline = async () => {
+      if (!current || baselineFor === current.id) return;
+      const { data } = await sb
+        .from("readings")
+        .select("rain_mm")
+        .gte("created_at", current.started_at)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .abortSignal(AbortSignal.timeout(FETCH_TIMEOUT_MS));
+      if (disposed || !data || data.length === 0) return;
+      baselineFor = current.id;
+      const v = Number((data[0] as Record<string, unknown>).rain_mm);
+      setRainBaseline((data[0] as Record<string, unknown>).rain_mm == null || !Number.isFinite(v) ? null : v);
+    };
 
     const refreshStatus = () => {
       if (disposed) return;
@@ -110,9 +180,16 @@ export function useReadings(demo: boolean): ReadingsState {
       if (fetching) return;
       fetching = true;
       try {
-        const { data, error: err } = await sb
-          .from("readings")
-          .select("*")
+        await syncSession();
+        if (disposed) return;
+        if (sessionsSupported && !current) {
+          // No active session: nothing to show from live data.
+          if (current === null) setError(null);
+          return;
+        }
+        let query = sb.from("readings").select("*");
+        if (sessionsSupported && current) query = query.gte("created_at", current.started_at);
+        const { data, error: err } = await query
           .order("created_at", { ascending: false })
           .limit(limit)
           .abortSignal(AbortSignal.timeout(FETCH_TIMEOUT_MS));
@@ -126,11 +203,12 @@ export function useReadings(demo: boolean): ReadingsState {
           .map((r) => normalizeReading(r as Record<string, unknown>))
           .filter((r): r is Reading => r !== null);
         merge(parsed);
-        setLoaded(true);
+        if (sessionsSupported) await syncBaseline();
       } catch (e) {
         if (!disposed) setError(e instanceof Error ? e.message : "Could not load data");
       } finally {
         fetching = false;
+        if (!disposed) setAttempted(true);
       }
     };
 
@@ -163,7 +241,12 @@ export function useReadings(demo: boolean): ReadingsState {
         { event: "INSERT", schema: "public", table: "readings" },
         (payload) => {
           const r = normalizeReading(payload.new as Record<string, unknown>);
-          if (r) merge([r]);
+          if (!r) return;
+          if (sessionsSupported) {
+            // Ignore rows outside the active session (e.g. experiments).
+            if (!current || rowTime(r) < Date.parse(current.started_at)) return;
+          }
+          merge([r]);
         },
       ).subscribe((st) => {
         if (disposed || ch !== channel) return;
@@ -196,6 +279,14 @@ export function useReadings(demo: boolean): ReadingsState {
     void fetchLatest(INITIAL_LOAD_CAP);
     subscribe();
     schedulePoll();
+    refreshRef.current = () => fetchLatest(INITIAL_LOAD_CAP);
+    // Session started or stopped on another device: refetch at once.
+    const sessionChannel = sb
+      .channel(`sessions-live-${Date.now()}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "sessions" }, () => {
+        void fetchLatest(INITIAL_LOAD_CAP);
+      })
+      .subscribe();
     // Report "polling" if Realtime has not connected after a few seconds.
     const statusTimer = setTimeout(refreshStatus, 4000);
 
@@ -212,16 +303,92 @@ export function useReadings(demo: boolean): ReadingsState {
       window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVisible);
       if (channel) void sb.removeChannel(channel);
+      void sb.removeChannel(sessionChannel);
+      refreshRef.current = async () => {};
     };
-  }, [demo, merge]);
+  }, [enabled, merge, reset]);
 
-  const status: ConnectionStatus = demo ? "demo" : configured ? liveStatus : "unconfigured";
+  const startSession = useCallback(async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    setBusy(true);
+    try {
+      // started_at uses the database clock, the same clock as readings.created_at.
+      const { error: err } = await sb
+        .from("sessions")
+        .insert({ ended_at: null })
+        .abortSignal(AbortSignal.timeout(FETCH_TIMEOUT_MS));
+      if (err) setSessionError(`Could not start the session: ${err.message}`);
+      await refreshRef.current();
+    } catch (e) {
+      setSessionError(`Could not start the session: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const stopSession = useCallback(async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    setBusy(true);
+    try {
+      const { data, error: err } = await sb
+        .from("sessions")
+        .update({ ended_at: new Date().toISOString() })
+        .is("ended_at", null)
+        .select("id")
+        .abortSignal(AbortSignal.timeout(FETCH_TIMEOUT_MS));
+      if (err) setSessionError(`Could not stop the session: ${err.message}`);
+      else if (!data || data.length === 0)
+        setSessionError("Could not stop the session: check the update policy on the sessions table.");
+      await refreshRef.current();
+    } catch (e) {
+      setSessionError(`Could not stop the session: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const status: ConnectionStatus = !configured ? "unconfigured" : enabled ? liveStatus : "off";
   return {
     rows,
     latest: rows[rows.length - 1] ?? null,
     status,
-    loaded: loaded || (!demo && !configured),
+    configured,
+    attempted,
     error,
-    demo,
+    session,
+    sessionState,
+    sessionError,
+    rainBaseline,
+    busy,
+    startSession,
+    stopSession,
   };
+}
+
+/** Generated data, one row every 5 s, with an hour of history. Never touches Supabase. */
+export function useSimReadings(enabled: boolean): { rows: Reading[]; latest: Reading | null } {
+  const { rows, merge, reset } = useRowStore();
+
+  useEffect(() => {
+    if (!enabled) return;
+    const gen = createDemoGenerator();
+    const now = Date.now();
+    const seed: Reading[] = [];
+    for (let t = now - HISTORY_WINDOW_MS + DEMO_INTERVAL_MS; t <= now; t += DEMO_INTERVAL_MS) {
+      seed.push(gen(t));
+    }
+    const first = setTimeout(() => {
+      reset();
+      merge(seed);
+    }, 0);
+    const timer = setInterval(() => merge([gen(Date.now())]), DEMO_INTERVAL_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [enabled, merge, reset]);
+
+  return { rows, latest: rows[rows.length - 1] ?? null };
 }

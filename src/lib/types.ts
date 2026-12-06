@@ -21,7 +21,16 @@ export type ConnectionStatus =
   | "realtime"
   | "polling"
   | "offline"
-  | "demo"
+  | "off"
   | "unconfigured";
 
 export type SensorKey = "s1_cm" | "s2_cm" | "s3_cm";
+
+/** One row of the Supabase `sessions` table: an exhibition run. */
+export interface Session {
+  id: number;
+  started_at: string;
+  ended_at: string | null;
+}
+
+export type SessionState = "unknown" | "active" | "none" | "unsupported";

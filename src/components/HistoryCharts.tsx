@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useMemo } from "react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { HISTORY_WINDOW_MS, SENSORS, type SensorInfo } from "@/lib/config";
 import { formatClock, formatValue, rowTime } from "@/lib/format";
 import type { Reading } from "@/lib/types";
@@ -14,15 +14,21 @@ export const HistoryCharts = memo(function HistoryCharts({
   rows,
   now,
   chartHeight = 96,
+  since = null,
 }: {
   rows: readonly Reading[];
   now: number;
   chartHeight?: number;
+  /** Session start: when less than an hour ago, the axis starts there. */
+  since?: number | null;
 }) {
-  const start = now - HISTORY_WINDOW_MS;
+  // Last hour, or the session so far (at least 10 minutes wide) if it is younger.
+  const sessionStart = since !== null ? Math.min(since, now - 10 * MINUTE) : -Infinity;
+  const start = Math.max(now - HISTORY_WINDOW_MS, sessionStart);
+  const label = start === sessionStart ? "this session" : "last hour";
   const ticks = useMemo(() => {
     const out: number[] = [];
-    const step = 10 * MINUTE;
+    const step = now - start > 30 * MINUTE ? 10 * MINUTE : 2 * MINUTE;
     const first = Math.ceil(start / step) * step;
     for (let t = first; t <= now; t += step) out.push(t);
     return out;
@@ -38,7 +44,7 @@ export const HistoryCharts = memo(function HistoryCharts({
   return (
     <div className="flex flex-col gap-4">
       {SENSORS.map((s) => (
-        <SensorChart key={s.key} sensor={s} points={points} start={start} now={now} ticks={ticks} height={chartHeight} latest={rows[rows.length - 1]?.[s.key]} />
+        <SensorChart key={s.key} sensor={s} points={points} start={start} now={now} ticks={ticks} height={chartHeight} latest={rows[rows.length - 1]?.[s.key]} label={label} />
       ))}
     </div>
   );
@@ -52,6 +58,7 @@ function SensorChart({
   ticks,
   height,
   latest,
+  label,
 }: {
   sensor: SensorInfo;
   points: { t: number; s1_cm: number | null; s2_cm: number | null; s3_cm: number | null }[];
@@ -60,19 +67,26 @@ function SensorChart({
   ticks: number[];
   height: number;
   latest: number | null | undefined;
+  label: string;
 }) {
   return (
     <Card label={`${sensor.name} history`} className="!px-4 !py-3">
       <div className="flex items-baseline justify-between px-2">
-        <h3 className="text-[17px]">
-          <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{sensor.name} · last hour</span>
+        <h3 className="text-body">
+          <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{sensor.name} · {label}</span>
         </h3>
-        <span className="text-[17px] font-semibold">{formatValue(latest)} cm</span>
+        <span className="text-body font-semibold">{formatValue(latest)} cm</span>
       </div>
       <div style={{ height }} className="mt-1">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={points} margin={{ top: 6, right: 12, bottom: 0, left: 0 }}>
-            <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="0" />
+          <AreaChart data={points} margin={{ top: 6, right: 12, bottom: 0, left: 0 }}>
+            <defs>
+              <linearGradient id={`fill-${sensor.key}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="var(--line)" />
             <XAxis
               dataKey="t"
               type="number"
@@ -95,17 +109,18 @@ function SensorChart({
               axisLine={false}
               width={36}
             />
-            <Line
+            <Area
               dataKey={sensor.key}
               type="monotone"
               stroke="var(--accent)"
               strokeWidth={2.5}
+              fill={`url(#fill-${sensor.key})`}
               // Live data is one point per minute: mark each one. Demo data is denser.
               dot={points.length <= 120 ? { r: 2.5, fill: "var(--accent)", strokeWidth: 0 } : false}
               isAnimationActive={false}
               connectNulls={false}
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       </div>
     </Card>

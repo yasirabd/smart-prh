@@ -2,7 +2,7 @@ import { SENSOR_MAX } from "@/lib/config";
 import { formatValue, isNum } from "@/lib/format";
 import { clampLevel, DIM, type Levels } from "./dimensions";
 
-/** Side view of the model with the live water levels (animated over 0.5 s). */
+/** Side view of the model with the live water levels (animated on a critically damped spring). */
 export function Model2D({ levels }: { levels: Levels }) {
   const { gutter: g, inlet: p, infiltration: v, perforated: h, soil } = DIM;
   const s3 = clampLevel(levels.s3, SENSOR_MAX.s3_cm) / g.depth;
@@ -26,7 +26,7 @@ export function Model2D({ levels }: { levels: Levels }) {
         transform: `scaleY(${frac})`,
         transformBox: "fill-box",
         transformOrigin: "bottom",
-        transition: "transform 500ms ease-in-out",
+        transition: "transform var(--spring-duration) var(--spring)",
       }}
     />
   );

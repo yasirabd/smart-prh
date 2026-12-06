@@ -66,7 +66,7 @@ The sentence under each lamp comes from this table, because the database stores 
 | A · Inflow | Inflow is normal | Inlet pipe is partly blocked | Inlet pipe is blocked |
 | B · Infiltration | Water is infiltrating well | Infiltration is slowing | Infiltration is poor or the pipe is full |
 
-While the data-stopped warning is active, both lamps are dimmed to 40% opacity and labelled "Last known", so a stale colour is never shown as current.
+While the data-stopped warning is active, both lamps are dimmed to 40% opacity and labelled "Last known", so a stale colour is never shown as current. After 15 more seconds the screen falls back to simulation (US-6).
 
 **US-2. As a visitor, I want to see the water level at three points so that I understand where the lamp colours come from.**
 
@@ -99,12 +99,16 @@ Changed on 6 December 2026: the 3D model (Three.js) was dropped in favour of the
 
 All times are shown in the tablet's local time.
 
-If the table has no rows yet, both pages show "Waiting for first data" instead of empty cards.
+If the table has no rows yet, both pages show "Waiting for first data" instead of empty cards, with any Supabase error and a countdown to the simulation fallback (US-6). The `/tech`nical page always shows the live connection state and the last error, even while simulation is on screen.
 
-**US-6. As a team member, I want a demo mode so that the screen can still be shown if the device is not ready.**
+**US-6. As a team member, I want a simulation mode so that the screen can still be shown if the device is not ready.**
 
-- The path `/?demo=1` shows generated data that changes every 5 seconds without touching Supabase. This is deliberately faster than the device's one row per minute, so the screen visibly moves.
-- While demo mode is on, the text "Demo mode" is always visible on screen.
+- A "Live | Simulation" switch sits in the header of both pages. The choice is kept in the browser across pages and reloads. The path `/?demo=1` also selects simulation.
+- Simulation shows generated data that changes every 5 seconds without touching Supabase. This is deliberately faster than the device's one row per minute, so the screen visibly moves.
+- With Live selected, the screen switches to simulation by itself when live data is unavailable for 15 seconds: Supabase not configured or unreachable, no rows yet, or the newest row older than the data-stopped threshold. A band says why. Live keeps being retried in the background, and the screen returns to live data as soon as a fresh row arrives.
+- While simulation is on screen, the label "Simulation" is always visible.
+
+Changed on 6 December 2026: the demo mode became this Live/Simulation switch with automatic fallback.
 
 **US-7. As a visitor, I want to see how much rain has fallen so that I can relate the water levels to the rain.**
 
@@ -113,9 +117,22 @@ If the table has no rows yet, both pages show "Waiting for first data" instead o
 - **Intensity:** in mm per hour, computed by the dashboard as the rise in `rain_mm` over the last 60 seconds, multiplied by 60. With one row per minute this is the rise since the previous row; the dashboard allows 5 seconds of jitter in the send interval.
 - If `rain_mm` is lower than in the previous row, the device has restarted. Intensity then shows a dash until 60 seconds of new data exist.
 - An empty `rain_mm` is shown as a dash, so the page still works if the rain gauge is not installed.
-- Demo mode generates rainfall values too.
+- Simulation generates rainfall values too.
 
 Known limit: intensity moves in steps of one tip. With a gauge of about 0.66 mm per tip, one tip inside the 60-second window equals about 40 mm per hour, so the figure jumps between 0, 40, and 80. A 5-minute window would cut the step to about 8 mm per hour, at the cost of reacting more slowly.
+
+**US-8. As a team member, I want to start and stop an exhibition session so that visitors see only exhibition data, not our test runs.**
+
+- With Live selected, the header of both pages shows "Start session", or the running session ("Session 09:12 · 1 h 20 min") with a "Stop" button.
+- Start records a row in the `sessions` table; its `started_at` uses the database clock, the same clock as `readings.created_at`.
+- While a session is active, lamps, sensor cards, charts, the rainfall card and the `/tech`nical table use only rows created since its start. Earlier rows stay in the database but are not shown.
+- Stop needs a second tap within 4 seconds ("Tap again to stop"), so a visitor cannot end the session by accident.
+- With no active session, the screen shows simulation with the band "No active session. Press Start session to show live data."
+- The rainfall total becomes "Since session start": the newest `rain_mm` minus the first session row's `rain_mm`. If the device restarted since, the newest value is shown.
+- Sessions are stored in Supabase, so every device shows the same session. A start or stop on one device reaches the others through Realtime, or within 15 seconds by refetch.
+- If the `sessions` table does not exist, the app shows all readings and the `/tech`nical page says the table is missing.
+
+Added on 6 December 2026.
 
 ### Non-goals
 
@@ -170,6 +187,20 @@ The `readings` table is already defined in the assembly guide:
 
 - **Initial load:** the newest rows, capped at 300, ordered by `created_at` descending. The dashboard keeps the last 60 minutes before the newest row (about 60 rows at one row per minute), and always the newest 50 for the technical table.
 - **New data:** subscribe to `INSERT` events on the `readings` table.
+- **Sessions (US-8):** the active session is the newest `sessions` row with an empty `ended_at`; readings are fetched with `created_at >= started_at`. Created once in the SQL Editor:
+
+```sql
+create table if not exists sessions (
+  id bigint generated always as identity primary key,
+  started_at timestamptz not null default now(),
+  ended_at timestamptz
+);
+alter table sessions enable row level security;
+create policy "anon read sessions"  on sessions for select to anon using (true);
+create policy "anon start sessions" on sessions for insert to anon with check (true);
+create policy "anon stop sessions"  on sessions for update to anon using (true) with check (true);
+alter publication supabase_realtime add table sessions;
+```
 - **Realtime prerequisite:** the table must be added to the Realtime publication, once, in the SQL Editor: `alter publication supabase_realtime add table readings;`
 - **Configuration:** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are stored as environment variables in Cloudflare Pages, for Production and Preview. They are built into the page at build time, so changing one needs a new deployment. Pages builds with `npm run build`, framework preset None, output directory `out`, and `NODE_VERSION` 22.
 
@@ -186,9 +217,9 @@ Example of one row as the ESP32 sends it. `lampu_b` may be empty before the firs
 ### Security and privacy
 
 - The app uses only the anon or publishable key. The `service_role` key must never appear in the code or the browser.
-- RLS is already on, with `select` and `insert` granted to the anon role. This app only reads.
+- RLS is already on, with `select` and `insert` granted to the anon role. The app only reads `readings`; it writes only to `sessions` (insert to start, update to stop).
 - The data holds water levels, rainfall, and lamp colours only, with no personal data.
-- Because `insert` is open to anon, anyone holding the key can add fake rows. This risk is accepted for the exhibition and recorded in section 5.
+- Because `insert` is open to anon, anyone holding the key can add fake rows. This risk is accepted for the exhibition and recorded in section 5. The same holds for starting and stopping sessions.
 
 ## 5. Risks and roadmap
 
@@ -200,7 +231,7 @@ Status on 6 December 2026: the dates in this table are the plan made on 3 Decemb
 
 | Phase | When | Scope | Done when |
 | --- | --- | --- | --- |
-| MVP | Thursday, 3 December | Project created and hosted, Supabase connection, lamps A and B, three sensor values, data-stopped warning, demo mode | US-1, US-2, US-5 (without the table), and US-6 pass on the tablet |
+| MVP | Thursday, 3 December | Project created and hosted, Supabase connection, lamps A and B, three sensor values, data-stopped warning, simulation mode | US-1, US-2, US-5 (without the table), and US-6 pass on the tablet |
 | Complete | Friday, 4 December | History chart, model drawing, rainfall card, `/tech`nical page | US-3, US-4, US-5, and US-7 pass |
 | Test | Friday evening, 4 December | Tablet left running for 1 hour on the hotspot that will be used, then the hotspot turned off for 1 minute and back on | No manual reload, the connection recovers by itself |
 | v1.1 | After the exhibition | Chart range choice (1 hour, 1 day), markers on the chart where a lamp changed colour | Not scheduled |
@@ -210,8 +241,8 @@ Status on 6 December 2026: the dates in this table are the plan made on 3 Decemb
 
 | Risk | Effect | Handling |
 | --- | --- | --- |
-| The device is not sending data at the exhibition. The TF-Luna test and the Supabase send test had not passed as of 3 December | Empty screen | Demo mode (US-6) is built on day one. As a second fallback, sample rows can be inserted through the SQL Editor |
-| One person builds both the hardware and the app in the same two days | Neither is finished | MVP and demo mode come first. If the hardware is late, the exhibition runs on demo mode with its label visible |
+| The device is not sending data at the exhibition. The TF-Luna test and the Supabase send test had not passed as of 3 December | Empty screen | Simulation mode (US-6) is built on day one, and the screen falls back to it by itself after 15 seconds without live data. As a second fallback, sample rows can be inserted through the SQL Editor |
+| One person builds both the hardware and the app in the same two days | Neither is finished | MVP and simulation mode come first. If the hardware is late, the exhibition runs on simulation with its label visible |
 | Five views and two pages in two days | Not everything gets finished | The priority order in the rollout table. The 3D model was the riskiest item, so it was replaced by the 2D drawing on 6 December 2026 |
 | The tablet screen sleeps or the browser suspends the page | Blank screen in front of visitors | Set the tablet's screen timeout to never and keep it on the charger. The app also requests a screen wake lock where the browser supports it |
 | Weak or dropped internet at the venue | No data arrives | Automatic reconnect and the data-stopped warning. The hotspot is tested at the venue before the event |

@@ -1,37 +1,47 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
+import type { Source } from "@/hooks/useDashboard";
+import type { Mode } from "@/hooks/useModePreference";
 import { formatAgo, formatClock, rowTime } from "@/lib/format";
 import type { Reading } from "@/lib/types";
+import { ModeToggle } from "./ModeToggle";
 
 export function Header({
   subtitle,
   latest,
   now,
-  demo,
+  mode,
+  onModeChange,
+  source,
+  session,
   link,
 }: {
   subtitle: string;
   latest: Reading | null;
   now: number;
-  demo: boolean;
+  mode: Mode;
+  onModeChange: (m: Mode) => void;
+  source: Source;
+  /** Session Start/Stop control, shown while Live is selected. */
+  session?: ReactNode;
   link: { href: string; label: string };
 }) {
   const t = latest ? rowTime(latest) : null;
-  const href = demo ? `${link.href}?demo=1` : link.href;
   return (
-    <header className="flex items-center justify-between gap-6 px-2">
+    <header className="material-bar scroll-edge sticky top-0 z-20 -mx-5 -mt-5 flex h-[68px] items-center justify-between gap-6 px-7">
       <div className="flex items-baseline gap-4">
-        <h1 className="text-[32px] font-semibold tracking-tight">Smart-PRH</h1>
-        <p className="text-[20px] text-muted">{subtitle}</p>
+        <h1 className="text-large-title font-bold">Smart-PRH</h1>
+        <p className="hidden text-title-3 text-muted min-[1440px]:block">{subtitle}</p>
       </div>
-      <div className="flex items-center gap-4">
-        {demo && (
-          <span className="rounded-full border-2 border-accent px-4 py-1 text-[18px] font-semibold text-accent">
-            Demo mode
+      <div className="flex items-center gap-3">
+        {source === "simulation" && (
+          <span className="rounded-full bg-accent/12 px-3.5 py-1.5 text-callout font-semibold text-accent">
+            Simulation
           </span>
         )}
-        <p className="text-[20px] text-muted" aria-live="polite">
+        <p className="px-1 text-callout whitespace-nowrap text-muted" aria-live="polite">
           {t === null ? (
             "No data yet"
           ) : (
@@ -41,11 +51,16 @@ export function Header({
             </>
           )}
         </p>
+        {mode === "live" && session}
+        <ModeToggle mode={mode} onChange={onModeChange} />
         <Link
-          href={href}
-          className="rounded-full px-3 py-1 text-[16px] text-muted transition-colors duration-200 hover:text-fg"
+          href={link.href}
+          className="pressable flex h-11 items-center gap-1 rounded-full pr-2 pl-3 text-callout whitespace-nowrap text-accent hover:underline"
         >
           {link.label}
+          <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m1.5 1.5 5 5.5-5 5.5" />
+          </svg>
         </Link>
       </div>
     </header>

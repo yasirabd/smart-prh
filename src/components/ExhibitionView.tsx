@@ -6,7 +6,10 @@ import { Header } from "./Header";
 import { HistoryCharts } from "./HistoryCharts";
 import { Lamp } from "./Lamp";
 import { ModelView } from "./model/ModelView";
-import { NotConfigured, Notice } from "./Notice";
+import { FallbackNotice, waitingText } from "./FallbackNotice";
+import { InfoBand } from "./InfoBand";
+import { Notice } from "./Notice";
+import { SessionControl } from "./SessionControl";
 import { RainCard } from "./RainCard";
 import { SensorCard } from "./SensorCard";
 import { StaleBanner } from "./StaleBanner";
@@ -16,12 +19,12 @@ export default function ExhibitionView() {
   const latest = d.latest;
 
   let body: React.ReactNode;
-  if (d.status === "unconfigured") body = <NotConfigured />;
-  else if (!d.loaded) body = <Notice title="Connecting…" />;
+  const waiting = waitingText(d.live.error, d.fallbackIn);
+  if (!d.loaded) body = <Notice title="Connecting…" busy>{waiting || null}</Notice>;
   else if (!latest)
     body = (
-      <Notice title="Waiting for first data">
-        {d.error ? `Could not load data: ${d.error}` : "The screen updates by itself when the device sends its first reading."}
+      <Notice title={d.source === "live" ? "Waiting for first data" : "Starting simulation…"} busy>
+        {d.source === "live" ? waiting || "The screen updates by itself when the device sends its first reading." : null}
       </Notice>
     );
   else
@@ -35,7 +38,7 @@ export default function ExhibitionView() {
           {SENSORS.map((s) => (
             <SensorCard key={s.key} sensor={s} value={latest[s.key]} />
           ))}
-          <RainCard rain={d.rain} />
+          <RainCard rain={d.rain} sinceSession={d.rainSinceSession} />
         </div>
         <div className="grid grid-cols-12 gap-4">
           <ModelView
@@ -43,7 +46,7 @@ export default function ExhibitionView() {
             levels={{ s1: latest.s1_cm, s2: latest.s2_cm, s3: latest.s3_cm }}
           />
           <div className="col-span-5">
-            <HistoryCharts rows={d.rows} now={d.chartNow} />
+            <HistoryCharts rows={d.rows} now={d.chartNow} since={d.sessionSince} />
           </div>
         </div>
       </>
@@ -55,9 +58,16 @@ export default function ExhibitionView() {
         subtitle="Horizontal infiltration pipe"
         latest={latest}
         now={d.now}
-        demo={d.demo}
+        mode={d.mode}
+        onModeChange={d.setMode}
+        source={d.source}
+        session={<SessionControl live={d.live} now={d.now} />}
         link={{ href: "/tech", label: "Technical" }}
       />
+      <FallbackNotice reason={d.fallbackReason} recoverable={d.live.configured && d.live.sessionState !== "none"} />
+      {d.mode === "live" && d.live.sessionError && d.live.sessionState !== "unsupported" && (
+        <InfoBand title="Session:" detail={d.live.sessionError} />
+      )}
       {d.stale && d.lastTime !== null && <StaleBanner since={d.lastTime} />}
       {body}
     </main>

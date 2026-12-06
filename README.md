@@ -10,7 +10,25 @@ Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, Recharts, and an SV
 | --- | --- |
 | `/` | Exhibition view: lamps A and B, S1–S3, rainfall, side view of the model, last-hour history |
 | `/tech` | Team view: connection status, last data, last 50 rows, history |
-| `?demo=1` | Generated data every 5 s, Supabase not used ("Demo mode" stays visible) |
+| `?demo=1` | Selects Simulation (same as the header switch) |
+
+## Live and Simulation
+
+The header of both pages has a **Live | Simulation** switch; the choice is kept in the browser.
+
+- **Simulation**: generated data every 5 s, Supabase is not used, a "Simulation" label stays visible.
+- **Live**: data from Supabase. If live data is unavailable for 15 s (not configured, unreachable, no rows, or the newest row is older than 150 s), the screen falls back to simulation with a band saying why, keeps retrying live, and returns to live as soon as a fresh row arrives.
+- `/tech` always shows the live connection state and the last Supabase error, even while simulation is on screen.
+
+## Exhibition sessions
+
+Test runs and exhibition runs land in the same `readings` table. A **session** limits what the screen shows to the exhibition:
+
+- **Start session** (header, both pages, while Live is selected) records a start time in the `sessions` table. From then on only rows created after that moment are shown; earlier test rows are not deleted, just hidden.
+- **Stop** needs a second tap within 4 s ("Tap again to stop"). Without an active session, the screen shows simulation.
+- Sessions live in Supabase, so the tablet, a laptop and a phone all see the same one.
+- Rainfall "Since session start" subtracts the first session row's `rain_mm`.
+- If the `sessions` table does not exist yet, the app shows all readings and `/tech` says the table is missing.
 
 ## Setup
 
@@ -19,6 +37,17 @@ Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, Recharts, and an SV
    ```sql
    alter table readings add column if not exists rain_mm real;
    alter publication supabase_realtime add table readings;
+
+   create table if not exists sessions (
+     id bigint generated always as identity primary key,
+     started_at timestamptz not null default now(),
+     ended_at timestamptz
+   );
+   alter table sessions enable row level security;
+   create policy "anon read sessions"  on sessions for select to anon using (true);
+   create policy "anon start sessions" on sessions for insert to anon with check (true);
+   create policy "anon stop sessions"  on sessions for update to anon using (true) with check (true);
+   alter publication supabase_realtime add table sessions;
    ```
 
 2. Copy `.env.example` to `.env.local` and fill in the project URL and the **anon** key (never `service_role`). For hosting, see the Cloudflare Pages section below.
@@ -63,4 +92,4 @@ After changing an environment variable, retry the deployment so the new value is
 - Sensor maxima, timings: `src/lib/config.ts`
 - Lamp texts: `src/lib/lamps.ts`
 - Model proportions (cm, assumed — measure the real model and edit): `src/components/model/dimensions.ts`
-- Demo data: `src/lib/demo.ts`
+- Simulation data: `src/lib/demo.ts`; fallback delay: `FALLBACK_AFTER_MS` in `src/lib/config.ts`

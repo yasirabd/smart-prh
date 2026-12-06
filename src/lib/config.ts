@@ -26,6 +26,8 @@ export const DEVICE_INTERVAL_MS = 60_000;
 export const HISTORY_WINDOW_MS = 60 * 60 * 1000;
 /** No new row for longer than this shows the data-stopped warning: two missed rows plus slack. */
 export const STALE_AFTER_MS = 150_000;
+/** Live data missing this long (or stale this long) switches the screen to simulation. */
+export const FALLBACK_AFTER_MS = 15_000;
 /** Refetch interval while Realtime is not connected. */
 export const POLL_INTERVAL_MS = 2_000;
 /** Safety refetch interval while Realtime is connected. */

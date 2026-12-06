@@ -1,19 +1,40 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens after Apple's system palette and text styles.
+ * Names stay short (bg, card, fg, muted…) so components read easily.
+ */
 :root {
   color-scheme: light dark;
+  /* Backgrounds: grouped background with white content cards. */
   --bg: #f5f5f7;
   --card: #ffffff;
+  /* Labels: primary, secondary. Opaque so text keeps its contrast. */
   --fg: #1d1d1f;
   --muted: #6e6e73;
-  --track: #e8e8ed;
-  --line: #d2d2d7;
+  /* Fills and separators. */
+  --track: rgb(120 120 128 / 0.12);
+  --thumb: #ffffff;
+  --line: rgb(60 60 67 / 0.18);
+  /* Tints. */
   --accent: #0071e3;
+  --warning: #c93400;
+  --warning-fill: rgb(255 149 0 / 0.16);
+  --danger: #ff3b30;
   --lamp-green: #34c759;
   --lamp-yellow: #ffcc00;
   --lamp-red: #ff3b30;
-  --lamp-off: #aeaeb2;
+  --lamp-off: #c7c7cc;
   --water: #0a84ff;
+  /* Translucent material for the header bar. */
+  --material: rgb(245 245 247 / 0.72);
+  --card-radius: 22px;
+  /* Critically damped spring (damping 1.0, response 0.4 s) as a CSS easing. */
+  --spring: linear(0, 0.06 4.2%, 0.186 8.3%, 0.329 12.5%, 0.466 16.7%, 0.584 20.8%, 0.682 25%,
+    0.76 29.2%, 0.821 33.3%, 0.868 37.5%, 0.903 41.7%, 0.929 45.8%, 0.949 50%, 0.963 54.2%,
+    0.973 58.3%, 0.981 62.5%, 0.986 66.7%, 0.99 70.8%, 0.993 75%, 0.995 79.2%, 0.997 83.3%,
+    0.998 87.5%, 0.998 91.7%, 0.999 95.8%, 1);
+  --spring-duration: 600ms;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -21,15 +42,20 @@
     --bg: #000000;
     --card: #1c1c1e;
     --fg: #f5f5f7;
-    --muted: #a1a1a6;
-    --track: #2c2c2e;
-    --line: #3a3a3c;
+    --muted: #98989d;
+    --track: rgb(118 118 128 / 0.24);
+    --thumb: #636366;
+    --line: rgb(84 84 88 / 0.6);
     --accent: #2997ff;
+    --warning: #ff9f0a;
+    --warning-fill: rgb(255 159 10 / 0.18);
+    --danger: #ff453a;
     --lamp-green: #30d158;
     --lamp-yellow: #ffd60a;
     --lamp-red: #ff453a;
-    --lamp-off: #636366;
+    --lamp-off: #48484a;
     --water: #409cff;
+    --material: rgb(22 22 23 / 0.72);
   }
 }
 
@@ -39,16 +65,91 @@
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-track: var(--track);
+  --color-thumb: var(--thumb);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-warning: var(--warning);
+  --color-warning-fill: var(--warning-fill);
+  --color-danger: var(--danger);
   --color-lamp-green: var(--lamp-green);
   --color-lamp-yellow: var(--lamp-yellow);
   --color-lamp-red: var(--lamp-red);
   --color-lamp-off: var(--lamp-off);
   --color-water: var(--water);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    system-ui, Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --radius-card: 20px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui,
+    "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ease-spring: var(--spring);
+}
+
+/*
+ * Text styles, scaled up from Apple's for a screen read from a few metres.
+ * Each sets size, leading and tracking together: tight and negative for large
+ * text, looser and near zero for small text. In rem, so browser zoom scales them.
+ */
+@theme {
+  --text-display: 4rem; /* 64: sensor values */
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.035em;
+  --text-display-2: 3rem; /* 48: lamp colour, notices */
+  --text-display-2--line-height: 1.05;
+  --text-display-2--letter-spacing: -0.03em;
+  --text-display-3: 2.5rem; /* 40: rainfall figures */
+  --text-display-3--line-height: 1;
+  --text-display-3--letter-spacing: -0.025em;
+  --text-large-title: 2rem; /* 32: page title */
+  --text-large-title--line-height: 1.1;
+  --text-large-title--letter-spacing: -0.022em;
+  --text-title-1: 1.75rem; /* 28: stat values */
+  --text-title-1--line-height: 1.15;
+  --text-title-1--letter-spacing: -0.02em;
+  --text-title-2: 1.5rem; /* 24: lamp names, unit beside big values */
+  --text-title-2--line-height: 1.2;
+  --text-title-2--letter-spacing: -0.016em;
+  --text-title-3: 1.25rem; /* 20: card titles, body on the exhibition page */
+  --text-title-3--line-height: 1.3;
+  --text-title-3--letter-spacing: -0.012em;
+  --text-body: 1.0625rem; /* 17 */
+  --text-body--line-height: 1.4;
+  --text-body--letter-spacing: -0.008em;
+  --text-callout: 1rem; /* 16: controls */
+  --text-callout--line-height: 1.35;
+  --text-callout--letter-spacing: -0.004em;
+  --text-subhead: 0.9375rem; /* 15: labels, captions */
+  --text-subhead--line-height: 1.35;
+  --text-subhead--letter-spacing: 0;
+  --text-footnote: 0.8125rem; /* 13: chart ticks, table headers */
+  --text-footnote--line-height: 1.35;
+  --text-footnote--letter-spacing: 0.006em;
+}
+
+/* Card corners: continuous (squircle) where the browser supports it. */
+@utility rounded-card {
+  border-radius: var(--card-radius);
+  @supports (corner-shape: squircle) {
+    border-radius: calc(var(--card-radius) * 1.45);
+    corner-shape: squircle;
+  }
+}
+
+/* Translucent bar: content scrolls underneath, blurred. */
+@utility material-bar {
+  background: var(--material);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+/* Press feedback on pointer-down, released with the spring. */
+@utility pressable {
+  transition:
+    transform var(--spring-duration) var(--spring),
+    background-color 200ms ease,
+    color 200ms ease,
+    opacity 200ms ease;
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+    transition-duration: 100ms, 200ms, 200ms, 200ms;
+    transition-timing-function: ease-out;
+  }
 }
 
 html,
@@ -59,9 +160,42 @@ body {
 
 body {
   font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 2px;
+}
+
+/* Hairline under the header only once content has scrolled beneath it. */
+@supports (animation-timeline: scroll()) {
+  .scroll-edge {
+    animation: scroll-edge linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 24px;
+  }
+  @keyframes scroll-edge {
+    from {
+      box-shadow: 0 1px 0 transparent;
+    }
+    to {
+      box-shadow: 0 1px 0 var(--line);
+    }
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -70,5 +204,31 @@ body {
   *::after {
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
+  }
+  .scroll-edge {
+    animation-duration: auto !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --material: var(--bg);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --muted: #3a3a3c;
+    --line: rgb(60 60 67 / 0.5);
+  }
+  .rounded-card {
+    outline: 1px solid var(--line);
+  }
+}
+
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --muted: #c7c7cc;
+    --line: rgb(235 235 245 / 0.45);
   }
 }

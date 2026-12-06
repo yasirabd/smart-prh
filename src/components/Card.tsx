@@ -10,7 +10,7 @@ export function Card({
   label?: string;
 }) {
   return (
-    <section aria-label={label} className={`rounded-[20px] bg-card p-6 ${className}`}>
+    <section aria-label={label} className={`rounded-card bg-card p-6 ${className}`}>
       {children}
     </section>
   );

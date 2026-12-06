@@ -1,16 +1,17 @@
 import { formatClock } from "@/lib/format";
 
+/** Warning when the device has stopped sending: orange tint, like a system warning. */
 export function StaleBanner({ since }: { since: number }) {
   return (
-    <div
-      role="alert"
-      className="flex items-center gap-3 rounded-[20px] bg-fg px-6 py-3 text-[22px] font-semibold text-bg"
-    >
-      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 3 2 20h20L12 3Z" />
-        <path d="M12 10v4M12 17.5v.01" />
+    <div role="alert" className="flex items-center gap-3 rounded-card bg-warning-fill px-6 py-3.5">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden className="shrink-0 text-warning" fill="currentColor">
+        <path d="M10.3 3.6a2 2 0 0 1 3.4 0l8.4 14.5a2 2 0 0 1-1.7 3H3.6a2 2 0 0 1-1.7-3L10.3 3.6Z" />
+        <path d="M12 9v4.5M12 17v.01" stroke="var(--card)" strokeWidth="2.2" strokeLinecap="round" />
       </svg>
-      Data stopped at {formatClock(since)}
+      <p className="text-title-3 font-semibold">
+        Data stopped at {formatClock(since)}
+        <span className="font-normal text-muted"> · showing the last known values</span>
+      </p>
     </div>
   );
 }
