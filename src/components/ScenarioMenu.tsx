@@ -83,11 +83,13 @@ export function ScenarioMenu({
           aria-label={t.scenarioMenu.label}
           // Opaque: the header is already a blurred layer, and a blur nested in one does
           // not blur the page behind it, so a translucent menu is unreadable on some tablets.
-          className="absolute top-full border border-line bg-card right-0 z-30 mt-2 w-[340px] origin-top-right rounded-card p-2 transition-[opacity,scale] duration-200 ease-(--ease-out) starting:scale-95 starting:opacity-0 shadow-[0_12px_40px_rgb(0_0_0/0.18),0_2px_6px_rgb(0_0_0/0.08)]"
+          // Never taller than the screen below the header, less room for a system bar
+          // drawn over the page; on a short screen the list scrolls inside the menu.
+          className="absolute top-full max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain border border-line bg-card right-0 z-30 mt-2 w-[340px] origin-top-right rounded-card p-2 transition-[opacity,scale] duration-200 ease-(--ease-out) starting:scale-95 starting:opacity-0 shadow-[0_12px_40px_rgb(0_0_0/0.18),0_2px_6px_rgb(0_0_0/0.08)]"
         >
           {GROUPS.map((g, gi) => (
             <div key={g} role="group" aria-label={t.scenarioMenu.groups[g]} className={gi > 0 ? "mt-1 border-t border-line pt-1" : ""}>
-              <p className="px-3 pt-2 pb-1 text-footnote font-semibold text-muted">{t.scenarioMenu.groups[g]}</p>
+              <p className="px-3 pt-1.5 pb-0.5 text-footnote font-semibold text-muted">{t.scenarioMenu.groups[g]}</p>
               {SCENARIOS.filter((s) => s.group === g).map((s) => {
                 const checked = s.id === scenario;
                 return (
