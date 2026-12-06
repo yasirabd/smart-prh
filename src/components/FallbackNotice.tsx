@@ -14,6 +14,9 @@ export function FallbackNotice({ reason, recoverable }: { reason: string | null;
 export function waitingText(error: string | null, fallbackIn: number | null): string {
   const parts: string[] = [];
   if (error) parts.push(`Cannot reach Supabase: ${error}.`);
-  if (fallbackIn !== null) parts.push(`Showing simulation in ${fallbackIn} s if no live data arrives.`);
+  if (fallbackIn !== null) {
+    if (!error) parts.push("The device sends a reading every minute.");
+    parts.push(`Showing simulation in ${fallbackIn} s if no live data arrives.`);
+  }
   return parts.join(" ");
 }

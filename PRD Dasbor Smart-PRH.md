@@ -105,7 +105,7 @@ If the table has no rows yet, both pages show "Waiting for first data" instead o
 
 - A "Live | Simulation" switch sits in the header of both pages. The choice is kept in the browser across pages and reloads. The path `/?demo=1` also selects simulation.
 - Simulation shows generated data that changes every 5 seconds without touching Supabase. This is deliberately faster than the device's one row per minute, so the screen visibly moves.
-- With Live selected, the screen switches to simulation by itself when live data is unavailable for 15 seconds: Supabase not configured or unreachable, no rows yet, or the newest row older than the data-stopped threshold. A band says why. Live keeps being retried in the background, and the screen returns to live data as soon as a fresh row arrives.
+- With Live selected, the screen switches to simulation by itself when live data is unavailable for 15 seconds: Supabase not configured or unreachable, no rows yet, or the newest row older than the data-stopped threshold. Right after Start session it waits 90 seconds instead (one device interval plus slack) for the first row. A band says why. Live keeps being retried in the background, and the screen returns to live data as soon as a fresh row arrives.
 - While simulation is on screen, the label "Simulation" is always visible.
 
 Changed on 6 December 2026: the demo mode became this Live/Simulation switch with automatic fallback.

@@ -28,6 +28,8 @@ export const HISTORY_WINDOW_MS = 60 * 60 * 1000;
 export const STALE_AFTER_MS = 150_000;
 /** Live data missing this long (or stale this long) switches the screen to simulation. */
 export const FALLBACK_AFTER_MS = 15_000;
+/** After Start session, wait this long for the first row: one device interval plus slack. */
+export const FIRST_READING_WAIT_MS = DEVICE_INTERVAL_MS + 30_000;
 /** Refetch interval while Realtime is not connected. */
 export const POLL_INTERVAL_MS = 2_000;
 /** Safety refetch interval while Realtime is connected. */

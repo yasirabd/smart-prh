@@ -17,7 +17,7 @@ Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, Recharts, and an SV
 The header of both pages has a **Live | Simulation** switch; the choice is kept in the browser.
 
 - **Simulation**: generated data every 5 s, Supabase is not used, a "Simulation" label stays visible.
-- **Live**: data from Supabase. If live data is unavailable for 15 s (not configured, unreachable, no rows, or the newest row is older than 150 s), the screen falls back to simulation with a band saying why, keeps retrying live, and returns to live as soon as a fresh row arrives.
+- **Live**: data from Supabase. If live data is unavailable for 15 s (not configured, unreachable, no rows, or the newest row is older than 150 s), the screen falls back to simulation with a band saying why, keeps retrying live, and returns to live as soon as a fresh row arrives. Right after **Start session** it waits 90 s instead, because the device sends only once a minute.
 - `/tech` always shows the live connection state and the last Supabase error, even while simulation is on screen.
 
 ## Exhibition sessions
