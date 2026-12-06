@@ -39,13 +39,13 @@ export default function ExhibitionView() {
     const playing = t.scenario[d.scenarioInfo.phase ?? d.scenarioInfo.id];
     body = (
       <>
-        <div className="grid shrink-0 grid-cols-1 gap-4 min-[1000px]:grid-cols-3">
+        <div className="grid shrink-0 grid-cols-1 gap-4 min-[1000px]:grid-cols-3 short:gap-3">
           {SENSORS.map((s, i) => (
             <StatusCard key={s.key} sensor={s} value={latest[s.key]} color={lampOf(latest, s.key)} stale={d.stale} delay={i * 60} />
           ))}
         </div>
         {/* On landscape screens this row takes the rest of the height. */}
-        <div className="grid grid-cols-1 gap-4 min-[1000px]:min-h-0 min-[1000px]:flex-1 min-[1000px]:grid-cols-12">
+        <div className="grid grid-cols-1 gap-4 min-[1000px]:min-h-0 min-[1000px]:flex-1 min-[1000px]:grid-cols-12 short:gap-3">
           <ModelView
             className="rise h-[440px] [animation-delay:180ms] min-[1000px]:col-span-7 min-[1000px]:h-auto min-[1000px]:min-h-0"
             title={sim ? t.model.title : t.model.live}
@@ -77,8 +77,8 @@ export default function ExhibitionView() {
 
   return (
     // Landscape screens (1000 px and wider) fit everything in one screen
-    // height; narrower ones scroll.
-    <main className="mx-auto flex max-w-[1600px] flex-col gap-4 p-5 min-[1000px]:h-dvh min-[1000px]:min-h-[620px]">
+    // height, tightened at 720 px of height and less; narrower ones scroll.
+    <main className="mx-auto flex max-w-[1600px] flex-col gap-4 p-5 min-[1000px]:h-dvh min-[1000px]:min-h-[520px] short:gap-3 short:p-4">
       <Header
         subtitle={t.subtitle.exhibition}
         latest={latest}

@@ -44,9 +44,9 @@ export function StatusCard({
   const pos = has ? Math.min(1, Math.max(0, shown / sensor.max)) : 0;
 
   return (
-    <Card label={`${sensor.id} ${name}, ${lamp.title}`} className="rise flex flex-col !p-5" style={{ animationDelay: `${delay}ms` }}>
+    <Card label={`${sensor.id} ${name}, ${lamp.title}`} className="rise flex flex-col !p-5 short:!p-3.5" style={{ animationDelay: `${delay}ms` }}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="min-w-0 truncate text-title-3">
+        <h2 className="min-w-0 truncate text-title-3 short:text-callout">
           <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{name}</span>
         </h2>
         {stale && (
@@ -58,8 +58,8 @@ export function StatusCard({
 
       {/* Lamp, sized to the screen height so the page fits without scrolling.
           A flat disc: the colour is the signal, so no glow around it. */}
-      <div className="mt-3 flex items-center gap-5">
-        <div aria-hidden className="relative size-[clamp(84px,12.5vh,112px)] shrink-0">
+      <div className="mt-3 flex items-center gap-5 short:mt-1.5 short:gap-3.5">
+        <div aria-hidden className="relative size-[clamp(56px,12.5vh,112px)] shrink-0">
           {changes > 0 && color && !stale && (
             <span key={changes} className="ring absolute inset-0 rounded-full border-[3px]" style={{ borderColor: fill }} />
           )}
@@ -70,15 +70,15 @@ export function StatusCard({
         </div>
         <div className="min-w-0">
           {/* The meaning leads; the colour name backs it up for colour-blind readers. */}
-          <p key={`c-${color}`} className="swap-in text-callout font-semibold text-muted">{color ? t.color[color] : lamp.title}</p>
-          <p key={`m-${color}`} className="swap-in mt-0.5 text-title-1 font-semibold text-balance">{color ? lamp[color] : t.noData}</p>
+          <p key={`c-${color}`} className="swap-in text-callout font-semibold text-muted short:text-footnote">{color ? t.color[color] : lamp.title}</p>
+          <p key={`m-${color}`} className="swap-in mt-0.5 text-title-1 font-semibold text-balance short:mt-0 short:text-title-3">{color ? lamp[color] : t.noData}</p>
         </div>
       </div>
 
       {/* Level, then the scale with the lamp's colour zones and a marker. */}
-      <div className="mt-4 flex items-end gap-5">
+      <div className="mt-4 flex items-end gap-5 short:mt-1.5">
         <p className="flex shrink-0 items-baseline gap-1">
-          <span className="text-[clamp(2.5rem,6.4vh,3.5rem)] leading-none font-semibold tracking-[-0.035em] tabular-nums">{formatValue(shown)}</span>
+          <span className="text-[clamp(2rem,6.4vh,3.5rem)] leading-none font-semibold tracking-[-0.035em] tabular-nums">{formatValue(shown)}</span>
           {has && <span className="text-title-3 text-muted">cm</span>}
         </p>
         <div className="min-w-0 flex-1 pb-0.5">

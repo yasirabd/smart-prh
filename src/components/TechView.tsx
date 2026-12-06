@@ -42,7 +42,7 @@ export default function TechView() {
   const table = d.rows.slice(-TABLE_ROWS).reverse();
 
   return (
-    <main className="mx-auto flex max-w-[1600px] flex-col gap-4 p-5">
+    <main className="mx-auto flex max-w-[1600px] flex-col gap-4 p-5 short:p-4">
       <Header
         subtitle={t.subtitle.tech}
         latest={d.latest}

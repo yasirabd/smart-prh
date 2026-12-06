@@ -61,6 +61,9 @@
   }
 }
 
+/* Landscape screens with little height (small tablets with the browser bars showing). */
+@custom-variant short (@media (max-height: 720px));
+
 @theme inline {
   --color-bg: var(--bg);
   --color-card: var(--card);

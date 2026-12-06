@@ -24,11 +24,11 @@ export function ModelView({
   className?: string;
 }) {
   return (
-    <Card label={title} className={`flex flex-col ${className}`}>
+    <Card label={title} className={`flex flex-col short:!p-4 ${className}`}>
       <div className="flex items-start justify-between gap-6">
         <div className="min-w-0">
           <h3 className="text-title-3 font-semibold">{title}</h3>
-          {caption && <p className="mt-0.5 text-subhead text-muted">{caption}</p>}
+          {caption && <p className="mt-0.5 text-subhead text-muted short:line-clamp-2">{caption}</p>}
         </div>
         {aside}
       </div>

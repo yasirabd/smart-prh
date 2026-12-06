@@ -20,7 +20,7 @@ Both pages are in Indonesian and English, switched with the **ID | EN** control 
 
 ## One screen, no scrolling
 
-On landscape screens (1000 px and wider, at least 620 px tall) the exhibition page fits the screen height: header, the three lamp cards, then the model (with rainfall in its header) beside one history card whose three charts share a time axis. Lamps and values scale with the screen height. Portrait tablets and phones stack the cards and scroll. `/tech` scrolls, because of its table.
+On landscape screens (1000 px and wider, at least 520 px tall) the exhibition page fits the screen height: header, the three lamp cards, then the model (with rainfall in its header) beside one history card whose three charts share a time axis. Lamps and values scale with the screen height, and at 720 px of height or less (a small tablet with the browser bars showing) the layout tightens: smaller header, cards and text, and no history title. Portrait tablets and phones stack the cards and scroll. `/tech` scrolls, because of its table.
 
 ## Live and Simulation
 

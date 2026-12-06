@@ -34,7 +34,8 @@ export function Header({
   const { t } = useLocale();
   const time = latest ? rowTime(latest) : null;
   return (
-    <header className="material-bar scroll-edge sticky top-0 z-20 -mx-5 -mt-5 flex min-h-[68px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-7 py-3">
+    <header // On a phone the header wraps to several rows, so it scrolls away with the page.
+    className="material-bar scroll-edge top-0 z-20 -mx-5 -mt-5 flex min-h-[68px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-7 py-3 min-[700px]:sticky short:-mx-4 short:-mt-4 short:min-h-14 short:px-6 short:py-1.5">
       <div className="flex items-baseline gap-4">
         <h1 className="text-large-title font-bold">Smart-PRH</h1>
         <p className="hidden text-title-3 text-muted min-[1440px]:block">{subtitle}</p>

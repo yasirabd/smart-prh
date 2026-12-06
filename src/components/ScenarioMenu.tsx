@@ -76,7 +76,8 @@ export function ScenarioMenu({
         </svg>
       </button>
 
-      {open && (
+      {/* Always in the page so it can fade out as well as in; closed means display: none. */}
+      {
         <div
           id={menuId}
           role="menu"
@@ -85,7 +86,9 @@ export function ScenarioMenu({
           // not blur the page behind it, so a translucent menu is unreadable on some tablets.
           // Never taller than the screen below the header, less room for a system bar
           // drawn over the page; on a short screen the list scrolls inside the menu.
-          className="absolute top-full max-h-[calc(100dvh-9.5rem)] overflow-y-auto overscroll-contain border border-line bg-card right-0 z-30 mt-2 w-[340px] origin-top-right rounded-card p-2 transition-[opacity,scale] duration-200 ease-(--ease-out) starting:scale-95 starting:opacity-0 shadow-[0_12px_40px_rgb(0_0_0/0.18),0_2px_6px_rgb(0_0_0/0.08)]"
+          className={`absolute top-full right-0 z-30 mt-2 max-h-[calc(100dvh-9.5rem)] w-[340px] origin-top-right overflow-y-auto overscroll-contain rounded-card border border-line bg-card p-2 shadow-[0_12px_40px_rgb(0_0_0/0.18),0_2px_6px_rgb(0_0_0/0.08)] transition-[opacity,scale,display] transition-discrete ease-(--ease-out) starting:scale-95 starting:opacity-0 ${
+            open ? "block duration-200" : "hidden scale-95 opacity-0 duration-150"
+          }`}
         >
           {GROUPS.map((g, gi) => (
             <div key={g} role="group" aria-label={t.scenarioMenu.groups[g]} className={gi > 0 ? "mt-1 border-t border-line pt-1" : ""}>
@@ -127,7 +130,7 @@ export function ScenarioMenu({
             {t.scenarioMenu.dots}
           </p>
         </div>
-      )}
+      }
     </div>
   );
 }

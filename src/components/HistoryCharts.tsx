@@ -54,13 +54,14 @@ export const HistoryCharts = memo(function HistoryCharts({
   const points = useMemo(() => all.filter((p) => p.t >= start - MINUTE), [all, start]);
 
   return (
-    // One card, three charts on a shared time axis: only the last one shows the times.
-    <Card label={`${t.history.title}, ${label}`} className={`flex flex-col !px-4 !py-3.5 ${className}`}>
-      <h3 className="px-2 text-title-3 font-semibold">
+    // One card, three charts of equal height on a shared time axis.
+    <Card label={`${t.history.title}, ${label}`} className={`flex flex-col !px-4 !py-3.5 short:!py-2.5 ${className}`}>
+      {/* On a short screen the room goes to the plots; each chart still has its own name. */}
+      <h3 className="px-2 text-title-3 font-semibold short:hidden">
         {t.history.title} <span className="font-normal text-muted">· {label}</span>
       </h3>
-      <div className={`mt-1 flex flex-col divide-y divide-line ${fill ? "min-h-0 flex-1" : ""}`}>
-        {SENSORS.map((s, i) => (
+      <div className={`mt-1 flex flex-col divide-y divide-line short:mt-0 ${fill ? "min-h-0 flex-1" : ""}`}>
+        {SENSORS.map((s) => (
           <SensorChart
             key={s.key}
             sensor={s}
@@ -68,11 +69,22 @@ export const HistoryCharts = memo(function HistoryCharts({
             head={head}
             start={start}
             end={end}
-            ticks={ticks}
             height={fill ? null : chartHeight}
-            showTimes={i === SENSORS.length - 1}
           />
         ))}
+      </div>
+      {/* One time axis under the three charts, lined up with their plots. */}
+      <div aria-hidden className="relative mr-3 ml-9 h-5 text-[13px] leading-none text-muted">
+        {ticks.map((tick) => {
+          const at = (tick - start) / (end - start);
+          // A label at the left edge would run into the scale's numbers.
+          if (at < 0.04) return null;
+          return (
+            <span key={tick} className="absolute top-1 -translate-x-1/2 tabular-nums" style={{ left: `${at * 100}%` }}>
+              {formatClock(tick, false)}
+            </span>
+          );
+        })}
       </div>
     </Card>
   );
@@ -120,9 +132,7 @@ function SensorChart({
   head,
   start,
   end,
-  ticks,
   height,
-  showTimes,
 }: {
   sensor: SensorInfo;
   points: Point[];
@@ -130,10 +140,8 @@ function SensorChart({
   head: number | null;
   start: number;
   end: number;
-  ticks: number[];
   /** Fixed plot height, or null to share the parent's height. */
   height: number | null;
-  showTimes: boolean;
 }) {
   const { t } = useLocale();
   const name = t.sensor[sensor.key];
@@ -144,7 +152,7 @@ function SensorChart({
   const top = (v: number) => `${(1 - v / max) * 100}%`;
 
   return (
-    <section aria-label={t.history.of(name)} className={`flex flex-col pt-2 ${height === null ? "min-h-0 flex-1" : ""}`}>
+    <section aria-label={t.history.of(name)} className={`flex flex-col pt-2 short:pt-1.5 ${height === null ? "flex-1" : ""}`}>
       <div className="flex items-baseline justify-between gap-3 px-2">
         <h4 className="min-w-0 truncate text-subhead">
           <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{name}</span>
@@ -152,11 +160,10 @@ function SensorChart({
         <span className="shrink-0 text-subhead font-semibold whitespace-nowrap tabular-nums">{formatValue(tip?.value)} cm</span>
       </div>
       {/* When sharing height, the plot is absolutely placed so it has a definite size. */}
-      <div style={height === null ? undefined : { height }} className={height === null ? "relative min-h-[48px] flex-1" : "relative"}>
+      <div style={height === null ? undefined : { height }} className={height === null ? "relative min-h-[48px] flex-1 short:min-h-[34px]" : "relative"}>
         <div
           aria-hidden
-          className="absolute top-2 right-3 left-9 text-[13px] leading-none text-muted"
-          style={{ bottom: showTimes ? 22 : 7 }}
+          className="absolute top-2 right-3 bottom-[7px] left-9 text-[13px] leading-none text-muted"
         >
           {yTicks.map((v) => (
             <span key={v} className="absolute right-full -translate-y-1/2 pr-2" style={{ top: top(v) }}>
@@ -185,17 +192,6 @@ function SensorChart({
               </g>
             </svg>
           </div>
-          {showTimes &&
-            ticks.map((tick) => {
-              const at = (tick - start) / (end - start);
-              // A label at the left edge would run into the scale's numbers.
-              if (at < 0.04) return null;
-              return (
-                <span key={tick} className="absolute top-full -translate-x-1/2 pt-2 tabular-nums" style={{ left: `${at * 100}%` }}>
-                  {formatClock(tick, false)}
-                </span>
-              );
-            })}
         </div>
       </div>
     </section>
