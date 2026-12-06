@@ -4,7 +4,9 @@ import { useMemo } from "react";
 import { FALLBACK_AFTER_MS, FIRST_READING_WAIT_MS, STALE_AFTER_MS } from "@/lib/config";
 import { formatClock, rowTime } from "@/lib/format";
 import { rainSummary } from "@/lib/rain";
+import { scenarioAt, scenarioById, type ScenarioId } from "@/lib/scenarios";
 import { useModePreference } from "./useModePreference";
+import { useScenarioPreference } from "./useScenarioPreference";
 import { useNow } from "./useNow";
 import { useLiveReadings, useSimReadings } from "./useReadings";
 import { useWakeLock } from "./useWakeLock";
@@ -39,7 +41,14 @@ export function useDashboard() {
     (!live.configured || live.sessionState === "none" || now >= deadline);
   const source: Source = mode === "simulation" || fallback ? "simulation" : "live";
 
-  const sim = useSimReadings(source === "simulation");
+  // Scenarios are the operator's choice only in Simulation mode; a fallback
+  // from Live always plays Auto demo.
+  const { scenario: chosen, setScenario } = useScenarioPreference();
+  const scenario: ScenarioId = mode === "simulation" ? chosen : "auto";
+  const sim = useSimReadings(source === "simulation", scenario);
+  // In Auto demo, `phase` and `text` describe the phase playing now.
+  const { phase, text } = scenarioAt(scenario, now);
+  const scenarioInfo = { ...scenarioById(scenario), phase, text };
 
   let fallbackReason: string | null = null;
   if (fallback) {
@@ -72,6 +81,10 @@ export function useDashboard() {
     mode,
     setMode,
     source,
+    scenario,
+    setScenario,
+    /** Scenario shown while simulating, with the Auto demo phase name. */
+    scenarioInfo,
     fallbackReason,
     fallbackIn,
     live,

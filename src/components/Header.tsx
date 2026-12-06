@@ -15,6 +15,7 @@ export function Header({
   mode,
   onModeChange,
   source,
+  scenario,
   session,
   link,
 }: {
@@ -24,7 +25,9 @@ export function Header({
   mode: Mode;
   onModeChange: (m: Mode) => void;
   source: Source;
-  /** Session Start/Stop control, shown while Live is selected. */
+  /** Scenario menu, shown while Simulation is chosen by hand. */
+  scenario?: ReactNode;
+  /** Session Start/Stop control, shown while Live is chosen (also during the simulation fallback). */
   session?: ReactNode;
   link: { href: string; label: string };
 }) {
@@ -36,11 +39,7 @@ export function Header({
         <p className="hidden text-title-3 text-muted min-[1440px]:block">{subtitle}</p>
       </div>
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-        {source === "simulation" && (
-          <span className="shrink-0 rounded-full bg-accent/12 px-3.5 py-1.5 text-callout font-semibold text-accent">
-            Simulation
-          </span>
-        )}
+        {mode === "simulation" && scenario}
         <p className="px-1 text-callout whitespace-nowrap text-muted" aria-live="polite">
           {t === null ? (
             "No data yet"
@@ -52,7 +51,10 @@ export function Header({
           )}
         </p>
         {mode === "live" && session}
-        <ModeToggle mode={mode} onChange={onModeChange} />
+        {/* The switch shows what is on screen: with Live chosen but no live data,
+            it sits on Simulation (Auto demo) and slides back when data arrives.
+            Tapping Simulation then makes it a manual choice, with scenarios. */}
+        <ModeToggle mode={source} onChange={onModeChange} />
         <Link
           href={link.href}
           className="pressable flex h-11 shrink-0 items-center gap-1 rounded-full pr-2 pl-3 text-callout whitespace-nowrap text-accent hover:underline"

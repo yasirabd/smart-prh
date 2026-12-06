@@ -9,6 +9,7 @@ import { Header } from "./Header";
 import { HistoryCharts } from "./HistoryCharts";
 import { FallbackNotice, waitingText } from "./FallbackNotice";
 import { Notice } from "./Notice";
+import { ScenarioMenu } from "./ScenarioMenu";
 import { SessionControl } from "./SessionControl";
 import { StaleBanner } from "./StaleBanner";
 
@@ -59,6 +60,7 @@ export default function TechView() {
         mode={d.mode}
         onModeChange={d.setMode}
         source={d.source}
+        scenario={<ScenarioMenu scenario={d.scenario} info={d.scenarioInfo} onChange={d.setScenario} />}
         session={<SessionControl live={d.live} now={d.now} />}
         link={{ href: "/", label: "Exhibition" }}
       />

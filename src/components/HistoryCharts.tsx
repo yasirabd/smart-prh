@@ -15,11 +15,16 @@ export const HistoryCharts = memo(function HistoryCharts({
   rows,
   now,
   chartHeight = 96,
+  fill = false,
   since = null,
+  className = "",
 }: {
   rows: readonly Reading[];
   now: number;
   chartHeight?: number;
+  /** Share the parent's height between the three charts instead of a fixed height. */
+  fill?: boolean;
+  className?: string;
   /** Session start: when less than an hour ago, the axis starts there. */
   since?: number | null;
 }) {
@@ -43,11 +48,27 @@ export const HistoryCharts = memo(function HistoryCharts({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      {SENSORS.map((s) => (
-        <SensorChart key={s.key} sensor={s} points={points} start={start} now={now} ticks={ticks} height={chartHeight} latest={rows[rows.length - 1]?.[s.key]} label={label} />
-      ))}
-    </div>
+    // One card, three charts on a shared time axis: only the last one shows the times.
+    <Card label={`History, ${label}`} className={`flex flex-col !px-4 !py-3.5 ${className}`}>
+      <h3 className="px-2 text-title-3 font-semibold">
+        History <span className="font-normal text-muted">· {label}</span>
+      </h3>
+      <div className={`mt-1 flex flex-col divide-y divide-line ${fill ? "min-h-0 flex-1" : ""}`}>
+        {SENSORS.map((s, i) => (
+          <SensorChart
+            key={s.key}
+            sensor={s}
+            points={points}
+            start={start}
+            now={now}
+            ticks={ticks}
+            height={fill ? null : chartHeight}
+            latest={rows[rows.length - 1]?.[s.key]}
+            showTimes={i === SENSORS.length - 1}
+          />
+        ))}
+      </div>
+    </Card>
   );
 });
 
@@ -59,34 +80,31 @@ function SensorChart({
   ticks,
   height,
   latest,
-  label,
+  showTimes,
 }: {
   sensor: SensorInfo;
   points: { t: number; s1_cm: number | null; s2_cm: number | null; s3_cm: number | null }[];
   start: number;
   now: number;
   ticks: number[];
-  height: number;
+  /** Fixed plot height, or null to share the parent's height. */
+  height: number | null;
   latest: number | null | undefined;
-  label: string;
+  showTimes: boolean;
 }) {
   return (
-    <Card label={`${sensor.name} history`} className="!px-4 !py-3">
+    <section aria-label={`${sensor.name} history`} className={`flex flex-col pt-2 ${height === null ? "min-h-0 flex-1" : ""}`}>
       <div className="flex items-baseline justify-between gap-3 px-2">
-        <h3 className="min-w-0 truncate text-body">
-          <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{sensor.name} · {label}</span>
-        </h3>
-        <span className="shrink-0 text-body font-semibold whitespace-nowrap">{formatValue(latest)} cm</span>
+        <h4 className="min-w-0 truncate text-subhead">
+          <span className="font-semibold">{sensor.id}</span> <span className="text-muted">{sensor.name}</span>
+        </h4>
+        <span className="shrink-0 text-subhead font-semibold whitespace-nowrap">{formatValue(latest)} cm</span>
       </div>
-      <div style={{ height }} className="mt-1">
+      {/* When sharing height, the plot is absolutely placed so it has a definite size to measure. */}
+      <div style={height === null ? undefined : { height }} className={height === null ? "relative min-h-[48px] flex-1" : ""}>
+        <div className={height === null ? "absolute inset-0" : "h-full"}>
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={points} margin={{ top: 6, right: 12, bottom: 0, left: 0 }}>
-            <defs>
-              <linearGradient id={`fill-${sensor.key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.28} />
-                <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
+          <AreaChart data={points} margin={{ top: 6, right: 12, bottom: showTimes ? 0 : 7, left: 0 }}>
             {/* The lamp's colour zones behind the line. */}
             {zones(sensor.key, sensor.max).map((z) => (
               <ReferenceArea key={z.color} y1={z.from} y2={z.to} fill={COLOR_VAR[z.color]} fillOpacity={0.1} strokeOpacity={0} ifOverflow="hidden" />
@@ -99,15 +117,17 @@ function SensorChart({
               ticks={ticks}
               allowDataOverflow
               tickFormatter={(t: number) => formatClock(t, false)}
-              tick={TICK}
+              // Charts above the last one share its time axis: no labels, no reserved height.
+              tick={showTimes ? TICK : false}
               tickLine={false}
               axisLine={false}
-              height={22}
+              height={showTimes ? 22 : 1}
             />
             <YAxis
               type="number"
               domain={[0, sensor.max]}
-              ticks={[0, LAMPS[sensor.key].yellowAt, LAMPS[sensor.key].otherAt, sensor.max]}
+              // Short shared-height plots have room for the ends only; the colour bands show the zones.
+              ticks={height === null ? [0, sensor.max] : [0, LAMPS[sensor.key].yellowAt, LAMPS[sensor.key].otherAt, sensor.max]}
               interval={0}
               allowDataOverflow
               tick={TICK}
@@ -119,8 +139,9 @@ function SensorChart({
               dataKey={sensor.key}
               type="monotone"
               stroke="var(--accent)"
-              strokeWidth={2.5}
-              fill={`url(#fill-${sensor.key})`}
+              strokeWidth={2}
+              // No fill: the colour zones behind the line are the only tint.
+              fill="none"
               // Live data is one point per minute: mark each one. Demo data is denser.
               dot={points.length <= 120 ? { r: 2.5, fill: "var(--accent)", strokeWidth: 0 } : false}
               isAnimationActive={false}
@@ -128,7 +149,8 @@ function SensorChart({
             />
           </AreaChart>
         </ResponsiveContainer>
+        </div>
       </div>
-    </Card>
+    </section>
   );
 }

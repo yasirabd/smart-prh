@@ -28,7 +28,7 @@ export const LAMPS: Record<SensorKey, LampInfo> = {
     otherAt: 12,
     text: {
       hijau: "Water source present",
-      kuning: "Little water in the gutter",
+      kuning: "Little water in gutter",
       merah: "No water source",
     },
   },
@@ -40,7 +40,7 @@ export const LAMPS: Record<SensorKey, LampInfo> = {
     yellowAt: 2,
     otherAt: 4,
     text: {
-      hijau: "Water is flowing in",
+      hijau: "Water flowing in",
       kuning: "Little water flowing in",
       merah: "No water flowing in",
     },
@@ -53,9 +53,9 @@ export const LAMPS: Record<SensorKey, LampInfo> = {
     yellowAt: 35,
     otherAt: 60,
     text: {
-      hijau: "Horizontal pipe infiltrates well",
-      kuning: "Infiltration is slowing",
-      merah: "Horizontal pipe infiltrates poorly",
+      hijau: "Infiltrates well",
+      kuning: "Infiltration slowing",
+      merah: "Infiltrates poorly",
     },
   },
 };

@@ -109,7 +109,9 @@ If the table has no rows yet, both pages show "Waiting for first data" instead o
 - A "Live | Simulation" switch sits in the header of both pages. The choice is kept in the browser across pages and reloads. The path `/?demo=1` also selects simulation.
 - Simulation shows generated data that changes every 5 seconds without touching Supabase. This is deliberately faster than the device's one row per minute, so the screen visibly moves.
 - With Live selected, the screen switches to simulation by itself when live data is unavailable for 15 seconds: Supabase not configured or unreachable, no rows yet, or the newest row older than the data-stopped threshold. Right after Start session it waits 90 seconds instead (one device interval plus slack) for the first row. A band says why. Live keeps being retried in the background, and the screen returns to live data as soon as a fresh row arrives.
-- While simulation is on screen, the label "Simulation" is always visible.
+- While simulation is on screen, the label "Simulation" is always visible, with the scenario or Auto demo phase.
+- With Simulation selected, a scenario menu sits in the header: Auto demo, No rain, Drizzle, Normal rain, Heavy rain, Gutter blocked, Infiltration blocked. Each moves the levels smoothly from where they are to that scenario, and a line in the model card explains it for visitors. Without live data the switch moves to Simulation by itself and plays Auto demo, with no menu, and returns to Live when data arrives. (Added on 6 December 2026.)
+- On landscape screens the exhibition page shows everything in one screen height, without scrolling. (Added on 6 December 2026.)
 
 Changed on 6 December 2026: the demo mode became this Live/Simulation switch with automatic fallback.
 

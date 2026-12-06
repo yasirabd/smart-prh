@@ -11,6 +11,11 @@ Next.js + TypeScript, Tailwind CSS, `@supabase/supabase-js`, Recharts, and an SV
 | `/` | Exhibition view: one lamp per sensor (S3 gutter, S2 inlet, S1 infiltration) with its level, rainfall, side view of the model, last-hour history |
 | `/tech` | Team view: connection status, last data, last 50 rows, history |
 | `?demo=1` | Selects Simulation (same as the header switch) |
+| `?scenario=heavy` | Picks a simulation scenario (ids below) |
+
+## One screen, no scrolling
+
+On landscape screens (1000 px and wider, at least 620 px tall) the exhibition page fits the screen height: header, the three lamp cards, then the model (with rainfall in its header) beside one history card whose three charts share a time axis. Lamps and values scale with the screen height. Portrait tablets and phones stack the cards and scroll. `/tech` scrolls, because of its table.
 
 ## Live and Simulation
 
@@ -19,6 +24,22 @@ The header of both pages has a **Live | Simulation** switch; the choice is kept 
 - **Simulation**: generated data every 5 s, Supabase is not used, a "Simulation" label stays visible.
 - **Live**: data from Supabase. If live data is unavailable for 15 s (not configured, unreachable, no rows, or the newest row is older than 150 s), the screen falls back to simulation with a band saying why, keeps retrying live, and returns to live as soon as a fresh row arrives. Right after **Start session** it waits 90 s instead, because the device sends only once a minute.
 - `/tech` always shows the live connection state and the last Supabase error, even while simulation is on screen.
+
+### Simulation scenarios
+
+With **Simulation** selected, a scenario menu appears in the header (both pages), grouped as Demo, Weather and Faults; the dots beside each entry are the lamps it ends on. The choice is kept in the browser. Switching does not reset the history: levels move from where they are to the new scenario over about a minute. Without live data the switch moves to Simulation by itself and plays Auto demo, with no menu, and moves back to Live when data arrives.
+
+| Menu entry (id) | S3 · S2 · S1 | Shows |
+| --- | --- | --- |
+| Auto demo (`auto`) | changes | 20-minute loop: no rain 3 min, normal rain 5, heavy rain 5, gutter blocked 4, recovery 3 |
+| No rain (`dry`) | red · red · green | Nothing comes in; the pipe is empty |
+| Drizzle (`drizzle`) | yellow · yellow · green | Little water, soaks away at once |
+| Normal rain (`normal`) | green · green · green | The system works well |
+| Heavy rain (`heavy`) | green · green · yellow → red | More comes in than soaks away |
+| Gutter blocked (`gutter-blocked`) | green · red · green | Water in the gutter but not flowing in |
+| Infiltration blocked (`infiltration-blocked`) | green · green · red | Water cannot soak away and stays |
+
+Targets per scenario: `src/lib/scenarios.ts`; the model that eases toward them: `src/lib/demo.ts`.
 
 ## Exhibition sessions
 

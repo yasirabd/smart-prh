@@ -15,6 +15,7 @@ import {
 } from "@/lib/config";
 import { createDemoGenerator } from "@/lib/demo";
 import { normalizeReading, rowTime } from "@/lib/format";
+import type { ScenarioId } from "@/lib/scenarios";
 import { getSupabase } from "@/lib/supabase";
 import type { ConnectionStatus, Reading, Session, SessionState } from "@/lib/types";
 
@@ -367,9 +368,20 @@ export function useLiveReadings(enabled: boolean): LiveState {
   };
 }
 
-/** Generated data, one row every 5 s, with an hour of history. Never touches Supabase. */
-export function useSimReadings(enabled: boolean): { rows: Reading[]; latest: Reading | null } {
+/**
+ * Generated data, one row every 5 s, with an hour of Auto demo history. Never
+ * touches Supabase. Changing `scenario` steers the next rows without
+ * resetting the history, so levels move on from where they are.
+ */
+export function useSimReadings(
+  enabled: boolean,
+  scenario: ScenarioId,
+): { rows: Reading[]; latest: Reading | null } {
   const { rows, merge, reset } = useRowStore();
+  const scenarioRef = useRef(scenario);
+  useEffect(() => {
+    scenarioRef.current = scenario;
+  }, [scenario]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -377,13 +389,13 @@ export function useSimReadings(enabled: boolean): { rows: Reading[]; latest: Rea
     const now = Date.now();
     const seed: Reading[] = [];
     for (let t = now - HISTORY_WINDOW_MS + DEMO_INTERVAL_MS; t <= now; t += DEMO_INTERVAL_MS) {
-      seed.push(gen(t));
+      seed.push(gen(t, "auto"));
     }
     const first = setTimeout(() => {
       reset();
       merge(seed);
     }, 0);
-    const timer = setInterval(() => merge([gen(Date.now())]), DEMO_INTERVAL_MS);
+    const timer = setInterval(() => merge([gen(Date.now(), scenarioRef.current)]), DEMO_INTERVAL_MS);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
