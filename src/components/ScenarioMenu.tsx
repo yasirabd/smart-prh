@@ -81,7 +81,9 @@ export function ScenarioMenu({
           id={menuId}
           role="menu"
           aria-label={t.scenarioMenu.label}
-          className="material-bar absolute top-full right-0 z-30 mt-2 w-[340px] origin-top-right rounded-card p-2 transition-[opacity,scale] duration-200 ease-(--ease-out) starting:scale-95 starting:opacity-0 shadow-[0_12px_40px_rgb(0_0_0/0.18),0_2px_6px_rgb(0_0_0/0.08)]"
+          // Opaque: the header is already a blurred layer, and a blur nested in one does
+          // not blur the page behind it, so a translucent menu is unreadable on some tablets.
+          className="absolute top-full border border-line bg-card right-0 z-30 mt-2 w-[340px] origin-top-right rounded-card p-2 transition-[opacity,scale] duration-200 ease-(--ease-out) starting:scale-95 starting:opacity-0 shadow-[0_12px_40px_rgb(0_0_0/0.18),0_2px_6px_rgb(0_0_0/0.08)]"
         >
           {GROUPS.map((g, gi) => (
             <div key={g} role="group" aria-label={t.scenarioMenu.groups[g]} className={gi > 0 ? "mt-1 border-t border-line pt-1" : ""}>
