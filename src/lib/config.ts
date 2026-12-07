@@ -3,21 +3,21 @@ import type { SensorKey } from "./types";
 export interface SensorInfo {
   key: SensorKey;
   id: "S1" | "S2" | "S3";
-  /** Maximum level in cm, used for bars, chart axes and the model. */
+  /** Top of the lamp ranges in cm (measured on the model), used for bars and chart axes. */
   max: number;
 }
 
 /** In the order water flows: gutter, inlet pipe, infiltration pipe. Names are in i18n.ts. */
 export const SENSORS: readonly SensorInfo[] = [
-  { key: "s3_cm", id: "S3", max: 24 },
-  { key: "s2_cm", id: "S2", max: 8 },
-  { key: "s1_cm", id: "S1", max: 100 },
+  { key: "s3_cm", id: "S3", max: 15 },
+  { key: "s2_cm", id: "S2", max: 6 },
+  { key: "s1_cm", id: "S1", max: 85 },
 ];
 
 export const SENSOR_MAX: Record<SensorKey, number> = {
-  s1_cm: 100,
-  s2_cm: 8,
-  s3_cm: 24,
+  s1_cm: 85,
+  s2_cm: 6,
+  s3_cm: 15,
 };
 
 /** The ESP32 sends one row per minute. */

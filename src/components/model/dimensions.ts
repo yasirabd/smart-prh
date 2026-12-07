@@ -24,15 +24,15 @@ export const DIM = {
   /** Rack legs under the gutter. */
   rack: { x0: -124, x1: -62 },
   gutter: { x0: -130, x1: -58, bottom: 94, depth: 16 },
-  /** S3 standpipe on the gutter. */
-  s3Pipe: { x: -90, diameter: 18, top: 150 },
+  /** S3 standpipe on the gutter: sensor 45 cm above the gutter floor. */
+  s3Pipe: { x: -90, diameter: 18, top: 139 },
   /** Upper pipe between the S3 and S2 standpipes. */
   upper: { centerY: 129, diameter: 12 },
   inlet: { bottom: 94, diameter: 12 },
-  /** S2 standpipe on the inlet pipe. */
-  s2Pipe: { x: -34, diameter: 14, top: 148 },
-  /** S1: the vertical infiltration pipe. Inlet mouth 97 cm above its bottom. */
-  infiltration: { x: 0, bottom: 3, height: 149, diameter: 15 },
+  /** S2 standpipe on the inlet pipe: sensor 44 cm above the pipe's bottom. */
+  s2Pipe: { x: -34, diameter: 14, top: 138 },
+  /** S1: the vertical infiltration pipe, sensor 132 cm above its bottom. Inlet mouth 91 cm up. */
+  infiltration: { x: 0, bottom: 3, height: 132, diameter: 15 },
   /** Horizontal perforated pipe in the box, 11.4 cm inside. */
   perforated: { x1: 66, diameter: 11.4, holes: 8 },
   box: { x0: -14, x1: 74, height: 26 },

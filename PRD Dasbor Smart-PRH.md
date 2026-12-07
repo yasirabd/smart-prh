@@ -54,7 +54,7 @@ The look is clean and minimal, in the spirit of Apple's Human Interface Guidelin
 **US-1. As a visitor, I want to see one lamp per sensor so that I know whether there is a water source, whether water flows in, and whether the horizontal pipe infiltrates well.**
 
 - Three lamps sit side by side in the order water flows: S3 gutter ("Water source"), S2 inlet pipe ("Inflow"), S1 infiltration pipe ("Infiltration").
-- Colours follow the `lampu_s3`, `lampu_s2` and `lampu_s1` columns of the newest row: green, yellow, or red (stored as `hijau`, `kuning`, `merah`). When a column is empty, the dashboard computes the colour from the level with the thresholds below.
+- Colours follow the `lampu_s3`, `lampu_s2` and `lampu_s1` columns of the newest row: green, yellow, or red (stored as `hijau`, `kuning`, `merah`). When a column is empty, the dashboard computes the colour from the level with the thresholds below. That is the normal case since 7 December 2026: the ESP32 program in use sends `lampu_a` and `lampu_b` only.
 - Under each lamp, one sentence says what the colour means, for example "No water flowing in".
 - Colour is not the only signal: the colour name is also written as text.
 - Any value outside those three colours is shown grey with the text "No data yet".
@@ -63,7 +63,7 @@ The ESP32 sets each colour from the water level. The sentence under each lamp co
 
 | Lamp | `hijau` (green) | `kuning` (yellow) | `merah` (red) |
 | --- | --- | --- | --- |
-| S3 · Water source | ≥ 12 cm · Water source present | 6–12 cm · Little water in the gutter | < 6 cm · No water source |
+| S3 · Water source | ≥ 10 cm · Water source present | 5–10 cm · Little water in the gutter | < 5 cm · No water source |
 | S2 · Inflow | ≥ 4 cm · Water is flowing in | 2–4 cm · Little water flowing in | < 2 cm · No water flowing in |
 | S1 · Infiltration | < 35 cm · Horizontal pipe infiltrates well | 35–60 cm · Infiltration is slowing | ≥ 60 cm · Horizontal pipe infiltrates poorly |
 
@@ -89,7 +89,7 @@ Changed on 6 December 2026: the 3D model (Three.js) was dropped in favour of the
 **US-4. As a visitor or team member, I want to see a history chart so that I know whether the water is rising or falling.**
 
 - Three small line charts, one per sensor, covering the last hour (about 60 points at one row per minute; each point is marked).
-- Each chart has its own vertical axis from 0 to that sensor's maximum: 140 cm for S1, 12 cm for S2, 25 cm for S3. On one shared axis, S2 would be a flat line.
+- Each chart has its own vertical axis from 0 to that sensor's maximum: 85 cm for S1, 6 cm for S2, 15 cm for S3 (the top of the lamp ranges measured on the model, 7 December 2026). On one shared axis, S2 would be a flat line.
 - Horizontal axis in hours:minutes, labelled every 10 minutes, in the tablet's local time.
 - New points are added without reloading the page.
 - Points older than 60 minutes are dropped from memory, so the page does not grow over an 8-hour run.
@@ -213,14 +213,14 @@ alter publication supabase_realtime add table sessions;
 
 Rows from Realtime and from the refetch fallback are merged by `id`, so no row is shown twice. The app refetches at once when the browser reports it is back online.
 
-The rainfall column is added once in the SQL Editor: `alter table readings add column rain_mm real;` The rain gauge is a tipping bucket on GPIO27. The ESP32 multiplies the tip count by the gauge's millimetres per tip, a figure printed in the seller's listing, and sends the total.
+The rainfall column is added once in the SQL Editor: `alter table readings add column rain_mm real;` The rain gauge is a DFRobot SEN0575 on I2C (SDA GPIO21, SCL GPIO22). The ESP32 sends its total in millimetres since switch-on.
 
-The lamp columns are added once in the SQL Editor: `alter table readings add column lampu_s1 text, add column lampu_s2 text, add column lampu_s3 text;` The old `lampu_a` and `lampu_b` columns are no longer filled.
+The lamp columns are added once in the SQL Editor: `alter table readings add column lampu_s1 text, add column lampu_s2 text, add column lampu_s3 text;` The ESP32 program in use fills `lampu_a` (worse of S3 and S2) and `lampu_b` (S1) and leaves these three empty; the dashboard then colours each sensor from its level.
 
-Example of one row as the ESP32 sends it. `s1_cm` and `lampu_s1` are empty when the TF-Luna gives no reading, and `rain_mm` is empty when no gauge is fitted.
+Example of one row as the ESP32 sends it. `s1_cm` is empty when the TF-Luna gives no reading, `lampu_b` is empty until S1 has been read once, and `rain_mm` is left out when the gauge does not answer.
 
 ```json
-{"s1_cm": 22.0, "s2_cm": 4.6, "s3_cm": 14.0, "lampu_s1": "hijau", "lampu_s2": "hijau", "lampu_s3": "hijau", "rain_mm": 3.3}
+{"s1_cm": 22.0, "s2_cm": 4.6, "s3_cm": 12.0, "lampu_a": "hijau", "lampu_b": "hijau", "rain_mm": 3.3}
 ```
 
 ### Security and privacy
@@ -270,7 +270,7 @@ All six open questions were closed on 3 December 2026.
 | --- | --- |
 | What `s1_cm`, `s2_cm`, `s3_cm` hold | Water level in cm, not sensor distance. The ESP32 program converts before sending |
 | Send interval | One row every minute (changed on 6 December 2026; was 5 seconds, and 2 before that). The data-stopped threshold is 150 seconds: two missed rows plus slack. Charts show the last hour |
-| Maximum level for bars and animation | S1 140 cm, S2 12 cm, S3 25 cm |
+| Maximum level for bars and charts | S1 85 cm, S2 6 cm, S3 15 cm |
 | Tech stack | Approved as listed in section 4 |
 | Model view | 2D side view only; the 3D model was dropped (6 December 2026) |
 | Hosting | Cloudflare Pages with a static export, instead of Vercel (6 December 2026) |

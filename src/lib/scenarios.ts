@@ -25,6 +25,8 @@ export interface Targets {
   s3: number;
   /** Share of the gutter level that reaches the inlet pipe (S2). */
   pass: number;
+  /** cm the infiltration pipe (S1) rises per step, per cm in the inlet pipe. */
+  inflow: number;
   /** Infiltration: "good" soaks away fast, "poor" barely at all. */
   soak: "good" | "poor";
 }
@@ -39,12 +41,13 @@ export interface Scenario {
 }
 
 const T = {
-  dry: { rain: 0, s3: 0, pass: 0.33, soak: "good" },
-  drizzle: { rain: 10, s3: 8, pass: 0.3, soak: "good" },
-  normal: { rain: 40, s3: 14.5, pass: 0.36, soak: "good" },
-  heavy: { rain: 90, s3: 19, pass: 0.42, soak: "good" },
-  inletBlocked: { rain: 40, s3: 16, pass: 0.05, soak: "good" },
-  infiltrationBlocked: { rain: 40, s3: 14.5, pass: 0.36, soak: "poor" },
+  dry: { rain: 0, s3: 0, pass: 0.4, inflow: 0.5, soak: "good" },
+  drizzle: { rain: 10, s3: 7.5, pass: 0.4, inflow: 0.5, soak: "good" },
+  normal: { rain: 40, s3: 12.5, pass: 0.4, inflow: 0.5, soak: "good" },
+  // Heavy rain pushes water in faster than it can soak away.
+  heavy: { rain: 90, s3: 14.3, pass: 0.4, inflow: 0.72, soak: "good" },
+  inletBlocked: { rain: 40, s3: 13.5, pass: 0.05, inflow: 0.5, soak: "good" },
+  infiltrationBlocked: { rain: 40, s3: 12.5, pass: 0.4, inflow: 0.5, soak: "poor" },
 } satisfies Record<string, Targets>;
 
 export const SCENARIOS: Scenario[] = [

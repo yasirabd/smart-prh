@@ -123,12 +123,14 @@ After changing an environment variable, retry the deployment so the new value is
 
 ## Lamps
 
-One lamp per sensor. The ESP32 sends `lampu_s1`, `lampu_s2`, `lampu_s3` (`hijau`, `kuning`, `merah`). Rows without a lamp value are coloured by the dashboard from the level, with the same thresholds.
+One lamp per sensor on the dashboard. The ESP32 program in use (7 December 2026) drives two lamps and sends `lampu_a` (the worse of S3 and S2) and `lampu_b` (S1), so the dashboard colours each sensor itself from its level, with the same thresholds. If a row carries `lampu_s1`, `lampu_s2` or `lampu_s3` (`hijau`, `kuning`, `merah`), that value is used instead.
 
 | Sensor | Lamp | Green | Yellow | Red |
 | --- | --- | --- | --- | --- |
-| S3 gutter | Water source | ≥ 12 cm: water source present | 6–12 cm | < 6 cm: no water source |
+| S3 gutter | Water source | ≥ 10 cm: water source present | 5–10 cm | < 5 cm: no water source |
 | S2 inlet pipe | Inflow | ≥ 4 cm: water is flowing in | 2–4 cm | < 2 cm: no water flowing in |
 | S1 infiltration pipe | Infiltration | < 35 cm: horizontal pipe infiltrates well | 35–60 cm | ≥ 60 cm: infiltrates poorly |
+
+Bars and chart axes end at the top of these ranges as measured on the model: 15 cm for S3, 6 cm for S2, 85 cm for S1 (`SENSORS` in `src/lib/config.ts`). The sensors sit 45, 44 and 132 cm above the bottom of their vessels (`S*_JARAK_KOSONG_CM` in `main_program.ino`).
 - Model proportions (cm, assumed — measure the real model and edit): `src/components/model/dimensions.ts`
 - Simulation data: `src/lib/demo.ts`; fallback delay: `FALLBACK_AFTER_MS` in `src/lib/config.ts`

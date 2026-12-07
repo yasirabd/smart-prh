@@ -1,3 +1,4 @@
+import { SENSOR_MAX } from "./config";
 import { classify, LAMPS } from "./lamps";
 import { scenarioAt, type ScenarioId } from "./scenarios";
 import type { Reading } from "./types";
@@ -7,8 +8,6 @@ const STEP_S = 5;
 /** Per-step easing toward the scenario targets (time constant about 30 s). */
 const EASE_S3 = 0.15;
 const EASE_S2 = 0.2;
-/** cm of S1 rise per cm of S2, per step. */
-const INFLOW = 0.5;
 /** Infiltration: drain per step is min(cap, rate·level). */
 const SOAK = { good: { rate: 0.12, cap: 3 }, poor: { rate: 0.03, cap: 0.6 } } as const;
 
@@ -41,14 +40,14 @@ export function createDemoGenerator() {
     carry -= tips * MM_PER_TIP;
     rain += tips * MM_PER_TIP;
 
-    s3 = clamp(s3 + (targets.s3 - s3) * EASE_S3, 0, 24);
-    s2 = clamp(s2 + (s3 * targets.pass - s2) * EASE_S2, 0, 8);
+    s3 = clamp(s3 + (targets.s3 - s3) * EASE_S3, 0, SENSOR_MAX.s3_cm);
+    s2 = clamp(s2 + (s3 * targets.pass - s2) * EASE_S2, 0, SENSOR_MAX.s2_cm);
     const soak = SOAK[targets.soak];
-    s1 = clamp(s1 + s2 * INFLOW - Math.min(soak.cap, soak.rate * s1), 0, 95);
+    s1 = clamp(s1 + s2 * targets.inflow - Math.min(soak.cap, soak.rate * s1), 0, SENSOR_MAX.s1_cm);
 
-    const r3 = round(clamp(s3 + (s3 > 0.5 ? noise(0.3) : 0), 0, 24));
-    const r2 = round(clamp(s2 + (s2 > 0.3 ? noise(0.12) : 0), 0, 8));
-    const r1 = round(clamp(s1 + noise(0.3), 0, 95));
+    const r3 = round(clamp(s3 + (s3 > 0.5 ? noise(0.2) : 0), 0, SENSOR_MAX.s3_cm));
+    const r2 = round(clamp(s2 + (s2 > 0.3 ? noise(0.1) : 0), 0, SENSOR_MAX.s2_cm));
+    const r1 = round(clamp(s1 + noise(0.3), 0, SENSOR_MAX.s1_cm));
 
     return {
       id: id++,

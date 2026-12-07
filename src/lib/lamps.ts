@@ -1,11 +1,11 @@
 import type { LampColor, Reading, SensorKey } from "./types";
 
 /**
- * One lamp per sensor. The ESP32 computes the colours (main_program.ino) and
- * sends them as lampu_s1..lampu_s3; the same thresholds live here so the
- * dashboard can colour rows that have no lamp value (older rows, a missing
- * column) and draw the colour zones on bars and charts. What each colour
- * means, in words, is in i18n.ts.
+ * One lamp per sensor. The thresholds are the ESP32's (main_program.ino).
+ * That program drives two lamps and sends lampu_a and lampu_b, so the
+ * dashboard colours each sensor from its level here; a row that does carry
+ * lampu_s1..lampu_s3 uses those values. The thresholds also draw the colour
+ * zones on bars and charts. What each colour means, in words, is in i18n.ts.
  */
 export interface LampInfo {
   key: SensorKey;
@@ -22,8 +22,8 @@ export const LAMPS: Record<SensorKey, LampInfo> = {
     key: "s3_cm",
     column: "lampu_s3",
     better: "higher",
-    yellowAt: 6,
-    otherAt: 12,
+    yellowAt: 5,
+    otherAt: 10,
   },
   s2_cm: {
     key: "s2_cm",
