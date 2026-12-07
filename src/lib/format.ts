@@ -47,9 +47,9 @@ export function normalizeReading(raw: Record<string, unknown>): Reading | null {
     s1_cm: toNum(raw.s1_cm),
     s2_cm: toNum(raw.s2_cm),
     s3_cm: toNum(raw.s3_cm),
-    lampu_s1: typeof raw.lampu_s1 === "string" ? raw.lampu_s1 : null,
-    lampu_s2: typeof raw.lampu_s2 === "string" ? raw.lampu_s2 : null,
-    lampu_s3: typeof raw.lampu_s3 === "string" ? raw.lampu_s3 : null,
+    lampu_a: typeof raw.lampu_a === "string" ? raw.lampu_a : null,
+    lampu_b: typeof raw.lampu_b === "string" ? raw.lampu_b : null,
     rain_mm: toNum(raw.rain_mm),
+    rain_mm_per_jam: toNum(raw.rain_mm_per_jam),
   };
 }

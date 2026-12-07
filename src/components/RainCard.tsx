@@ -6,17 +6,18 @@ import { formatValue } from "@/lib/format";
 import type { RainSummary } from "@/lib/rain";
 
 /**
- * Rainfall in the model card's header: total (since the session start when
- * there is one) and intensity, side by side.
+ * Rainfall in the model card's header, side by side: the total over the
+ * history range and the intensity the device sent. A dash when either is
+ * unknown.
  */
-export function RainFigures({ rain, sinceSession = false }: { rain: RainSummary; sinceSession?: boolean }) {
+export function RainFigures({ rain }: { rain: RainSummary }) {
   const { t } = useLocale();
   const total = useTween(rain.total);
   const intensity = useTween(rain.intensity);
   return (
-    <div role="group" aria-label={t.rain.total} className="flex shrink-0 gap-6 text-right">
-      <Figure label={sinceSession ? t.rain.sinceStart : t.rain.total} value={formatValue(total)} unit="mm" show={total !== null} />
-      <Figure label={t.rain.intensity} value={formatValue(intensity, 0)} unit="mm/h" show={intensity !== null} />
+    <div role="group" aria-label={t.rain.title} className="flex shrink-0 gap-6 text-right">
+      <Figure label={t.rain.total} value={formatValue(total)} unit="mm" show={total !== null} />
+      <Figure label={t.rain.intensity} value={formatValue(intensity)} unit="mm/h" show={intensity !== null} />
     </div>
   );
 }

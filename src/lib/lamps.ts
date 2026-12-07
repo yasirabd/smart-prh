@@ -1,15 +1,23 @@
+import {
+  S1_RED_CM,
+  S1_YELLOW_CM,
+  S2_GREEN_CM,
+  S2_YELLOW_CM,
+  S3_GREEN_CM,
+  S3_YELLOW_CM,
+} from "./config";
 import type { LampColor, Reading, SensorKey } from "./types";
 
 /**
- * One lamp per sensor. The thresholds are the ESP32's (main_program.ino).
- * That program drives two lamps and sends lampu_a and lampu_b, so the
- * dashboard colours each sensor from its level here; a row that does carry
- * lampu_s1..lampu_s3 uses those values. The thresholds also draw the colour
- * zones on bars and charts. What each colour means, in words, is in i18n.ts.
+ * One lamp per sensor on screen; the ESP32 drives two. Lamp B is S1 alone, so
+ * S1 shows the lampu_b the device sent. Lamp A is the worse colour of S3 and
+ * S2, which cannot be split back into two, so S3 and S2 are coloured from
+ * their levels with the device's thresholds below. The thresholds also draw
+ * the colour zones on bars and charts. What each colour means, in words, is in
+ * i18n.ts.
  */
 export interface LampInfo {
   key: SensorKey;
-  column: "lampu_s1" | "lampu_s2" | "lampu_s3";
   /** "rising": more water is better (S2, S3). "falling": more water is worse (S1). */
   better: "higher" | "lower";
   /** Level in cm where yellow starts and where green (higher) or red (lower) starts. */
@@ -20,24 +28,21 @@ export interface LampInfo {
 export const LAMPS: Record<SensorKey, LampInfo> = {
   s3_cm: {
     key: "s3_cm",
-    column: "lampu_s3",
     better: "higher",
-    yellowAt: 5,
-    otherAt: 10,
+    yellowAt: S3_YELLOW_CM,
+    otherAt: S3_GREEN_CM,
   },
   s2_cm: {
     key: "s2_cm",
-    column: "lampu_s2",
     better: "higher",
-    yellowAt: 2,
-    otherAt: 4,
+    yellowAt: S2_YELLOW_CM,
+    otherAt: S2_GREEN_CM,
   },
   s1_cm: {
     key: "s1_cm",
-    column: "lampu_s1",
     better: "lower",
-    yellowAt: 35,
-    otherAt: 60,
+    yellowAt: S1_YELLOW_CM,
+    otherAt: S1_RED_CM,
   },
 };
 
@@ -60,11 +65,19 @@ export function classify(lamp: LampInfo, cm: number | null | undefined): LampCol
   return cm >= lamp.otherAt ? "merah" : cm >= lamp.yellowAt ? "kuning" : "hijau";
 }
 
-/** Lamp colour of a row: the value the ESP32 sent, or one computed from the level. */
+const RANK: Record<LampColor, number> = { hijau: 0, kuning: 1, merah: 2 };
+
+/** The worse of two colours, as the device picks lamp A. Null when either is unknown. */
+export function worse(a: LampColor | null, b: LampColor | null): LampColor | null {
+  if (a === null || b === null) return null;
+  return RANK[a] >= RANK[b] ? a : b;
+}
+
+/** Lamp colour of a sensor in a row: lampu_b for S1 when the device sent it, else from the level. */
 export function lampOf(row: Reading | null | undefined, key: SensorKey): LampColor | null {
   if (!row) return null;
-  const lamp = LAMPS[key];
-  return parseLamp(row[lamp.column]) ?? classify(lamp, row[key]);
+  const sent = key === "s1_cm" ? parseLamp(row.lampu_b) : null;
+  return sent ?? classify(LAMPS[key], row[key]);
 }
 
 /** Colour zones from 0 to `max`, bottom up, for bars and charts. */

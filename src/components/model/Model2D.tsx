@@ -5,6 +5,7 @@ import { useLocale } from "@/hooks/useLocale";
 import { useTween } from "@/hooks/useTween";
 import { formatValue, isNum } from "@/lib/format";
 import { COLOR_VAR } from "@/lib/lamps";
+import { SENSOR_MAX } from "@/lib/config";
 import { clampLevel, DIM, type Lamps, type Levels } from "./dimensions";
 
 type Box = { x: number; y0: number; w: number; h: number };
@@ -40,9 +41,10 @@ export function Model2D({ levels, lamps }: { levels: Levels; lamps?: Lamps }) {
   } satisfies Record<string, Box>;
   const list = Object.values(vessels);
 
-  const s3 = clampLevel(levels.s3, s3Pipe.top - g.bottom);
-  const s2 = clampLevel(levels.s2, s2Pipe.top - inlet.bottom);
-  const s1 = clampLevel(levels.s1, v.height);
+  // Never above the expected range of each sensor, nor above the part it sits in.
+  const s3 = clampLevel(levels.s3, Math.min(SENSOR_MAX.s3_cm, s3Pipe.top - g.bottom));
+  const s2 = clampLevel(levels.s2, Math.min(SENSOR_MAX.s2_cm, s2Pipe.top - inlet.bottom));
+  const s1 = clampLevel(levels.s1, Math.min(SENSOR_MAX.s1_cm, v.height));
   // Readouts count along while the water moves.
   const shown = { s1: useTween(levels.s1), s2: useTween(levels.s2), s3: useTween(levels.s3) };
   const flowing = s2 >= 0.5 && s1 < inlet.bottom - v.bottom;

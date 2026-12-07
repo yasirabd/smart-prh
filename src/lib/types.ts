@@ -10,14 +10,14 @@ export interface Reading {
   s2_cm: number | null;
   /** Water level in the gutter, cm. */
   s3_cm: number | null;
-  /** Lamp of S1 (infiltration): hijau, kuning or merah. */
-  lampu_s1: string | null;
-  /** Lamp of S2 (inflow). */
-  lampu_s2: string | null;
-  /** Lamp of S3 (water source). */
-  lampu_s3: string | null;
-  /** Total rainfall since the device was switched on, mm. */
+  /** Lamp A: the worse colour of the gutter (S3) and the inlet pipe (S2). hijau, kuning or merah. */
+  lampu_a: string | null;
+  /** Lamp B: from the water height in the infiltration pipe (S1). Null until S1 has been read once. */
+  lampu_b: string | null;
+  /** Rain that fell since the previous row (about one send interval), mm. Null without a gauge. */
   rain_mm: number | null;
+  /** Rain intensity computed on the device, mm per hour. Null without a gauge or on the first row after boot. */
+  rain_mm_per_jam: number | null;
 }
 
 export type ConnectionStatus =

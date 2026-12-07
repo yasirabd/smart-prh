@@ -27,7 +27,7 @@ On landscape screens (1000 px and wider, at least 520 px tall) the exhibition pa
 The header of both pages has a **Live | Simulation** switch; the choice is kept in the browser.
 
 - **Simulation**: generated data every 5 s, Supabase is not used, a "Simulation" label stays visible.
-- **Live**: data from Supabase. If live data is unavailable for 15 s (not configured, unreachable, no rows, or the newest row is older than 150 s), the screen falls back to simulation with a band saying why, keeps retrying live, and returns to live as soon as a fresh row arrives. Right after **Start session** it waits 90 s instead, because the device sends only once a minute. While the simulation is on screen the header shows the scenario menu (Auto demo during a fallback) and no session button; tap **Live** to bring up the Live screen with **Start session**, which stays for 15 s when there is no session.
+- **Live**: data from Supabase. If live data is unavailable for 15 s (not configured, unreachable, no rows, or the newest row is older than 180 s), the screen falls back to simulation with a band saying why, keeps retrying live, and returns to live as soon as a fresh row arrives. Right after **Start session** it waits 90 s instead, because the device sends only once a minute. While the simulation is on screen the header shows the scenario menu (Auto demo during a fallback) and no session button; tap **Live** to bring up the Live screen with **Start session**, which stays for 15 s when there is no session.
 - `/tech` always shows the live connection state and the last Supabase error, even while simulation is on screen.
 
 ### Simulation scenarios
@@ -53,7 +53,6 @@ Test runs and exhibition runs land in the same `readings` table. A **session** l
 - **Start session** (header, both pages, while the Live screen is up) records a start time in the `sessions` table. From then on only rows created after that moment are shown; earlier test rows are not deleted, just hidden.
 - **Stop** needs a second tap within 4 s ("Tap again to stop"). Without an active session, the screen shows simulation.
 - Sessions live in Supabase, so the tablet, a laptop and a phone all see the same one.
-- Rainfall "Since session start" subtracts the first session row's `rain_mm`.
 - If the `sessions` table does not exist yet, the app shows all readings and `/tech` says the table is missing.
 
 ## Setup
@@ -62,9 +61,9 @@ Test runs and exhibition runs land in the same `readings` table. A **session** l
 
    ```sql
    alter table readings add column if not exists rain_mm real;
-   alter table readings add column if not exists lampu_s1 text;
-   alter table readings add column if not exists lampu_s2 text;
-   alter table readings add column if not exists lampu_s3 text;
+   alter table readings add column if not exists rain_mm_per_jam real;
+   alter table readings add column if not exists lampu_a text;
+   alter table readings add column if not exists lampu_b text;
    alter publication supabase_realtime add table readings;
 
    create table if not exists sessions (
@@ -110,10 +109,10 @@ After changing an environment variable, retry the deployment so the new value is
 
 - The ESP32 sends one row per minute.
 - On open: newest 300 rows of `readings`; history older than 60 minutes before the newest row is dropped from memory (newest 50 always kept for `/tech`).
-- New rows: Realtime `INSERT` subscription. While Realtime is not connected the app refetches every 2 s; while it is connected a safety refetch runs every 15 s. Rows are merged by `id`.
+- New rows: Realtime `INSERT` subscription. While Realtime is not connected the app refetches every 30 s; while it is connected a safety refetch runs every 15 s. Rows are merged by `id`.
 - Back online / tab visible again: immediate refetch and resubscribe.
-- No new row for more than 150 s (two missed rows plus slack): "Data stopped at hh:mm:ss" band, lamps dimmed and labelled "Last known".
-- Rainfall intensity = rise in `rain_mm` over the last 60 s, scaled to mm/h; shows a dash after a device restart until 60 s of new data exist.
+- No new row for more than 180 s (three send intervals): "Data stopped at hh:mm:ss" band, lamps dimmed and labelled "Last known". Every device timing derives from `SEND_INTERVAL_S = 60` in `src/lib/config.ts`.
+- Rainfall: `rain_mm` is the rain since the previous row. **Total** is the sum of `rain_mm` over the rows of the last 60 minutes (an empty value counts as 0 in the sum), to one decimal place. **Intensity** is `rain_mm_per_jam` of the newest row, as the device computed it. Either shows a dash when the device sent no value.
 - The page requests a screen wake lock where supported. Still set the tablet's screen timeout to never.
 
 ## Tuning
@@ -123,14 +122,14 @@ After changing an environment variable, retry the deployment so the new value is
 
 ## Lamps
 
-One lamp per sensor on the dashboard. The ESP32 program in use (7 December 2026) drives two lamps and sends `lampu_a` (the worse of S3 and S2) and `lampu_b` (S1), so the dashboard colours each sensor itself from its level, with the same thresholds. If a row carries `lampu_s1`, `lampu_s2` or `lampu_s3` (`hijau`, `kuning`, `merah`), that value is used instead.
+One lamp per sensor on the dashboard. The ESP32 drives two lamps and sends `lampu_a` (the worse colour of S3 and S2) and `lampu_b` (from the water height in S1). S1 shows `lampu_b` as sent. Lamp A cannot be split back into two sensors, so S3 and S2 are coloured from their levels with the device's thresholds.
 
 | Sensor | Lamp | Green | Yellow | Red |
 | --- | --- | --- | --- | --- |
-| S3 gutter | Water source | ≥ 10 cm: water source present | 5–10 cm | < 5 cm: no water source |
+| S3 gutter | Water source | ≥ 8 cm: water source present | 4–8 cm | < 4 cm: no water source |
 | S2 inlet pipe | Inflow | ≥ 4 cm: water is flowing in | 2–4 cm | < 2 cm: no water flowing in |
-| S1 infiltration pipe | Infiltration | < 35 cm: horizontal pipe infiltrates well | 35–60 cm | ≥ 60 cm: infiltrates poorly |
+| S1 infiltration pipe | Infiltration | < 35 cm: water level low | 35–60 cm: medium | ≥ 60 cm: water level high |
 
-Bars and chart axes end at the top of these ranges as measured on the model: 15 cm for S3, 6 cm for S2, 85 cm for S1 (`SENSORS` in `src/lib/config.ts`). The sensors sit 45, 44 and 132 cm above the bottom of their vessels (`S*_JARAK_KOSONG_CM` in `main_program.ino`).
+Bars and chart axes end at the top of these ranges as measured on the model: 15 cm for S3, 8 cm for S2, 85 cm for S1 (`S*_MAX_CM` in `src/lib/config.ts`, beside the lamp thresholds). The sensors sit 51, 51 and 132 cm above the bottom of their vessels (`S*_JARAK_KOSONG_CM` in `main_program.ino`).
 - Model proportions (cm, assumed — measure the real model and edit): `src/components/model/dimensions.ts`
 - Simulation data: `src/lib/demo.ts`; fallback delay: `FALLBACK_AFTER_MS` in `src/lib/config.ts`

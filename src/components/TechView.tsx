@@ -19,10 +19,10 @@ const COLUMNS = [
   { key: "s1_cm", num: true },
   { key: "s2_cm", num: true },
   { key: "s3_cm", num: true },
-  { key: "lampu_s1", num: false },
-  { key: "lampu_s2", num: false },
-  { key: "lampu_s3", num: false },
+  { key: "lampu_a", num: false },
+  { key: "lampu_b", num: false },
   { key: "rain_mm", num: true },
+  { key: "rain_mm_per_jam", num: true },
 ];
 
 function supabaseHost() {
@@ -124,10 +124,10 @@ export default function TechView() {
                       <td className="px-3 py-1.5 text-right">{formatValue(r.s1_cm)}</td>
                       <td className="px-3 py-1.5 text-right">{formatValue(r.s2_cm)}</td>
                       <td className="px-3 py-1.5 text-right">{formatValue(r.s3_cm)}</td>
-                      <td className="px-3 py-1.5">{r.lampu_s1 ?? "—"}</td>
-                      <td className="px-3 py-1.5">{r.lampu_s2 ?? "—"}</td>
-                      <td className="px-3 py-1.5">{r.lampu_s3 ?? "—"}</td>
+                      <td className="px-3 py-1.5">{r.lampu_a ?? "—"}</td>
+                      <td className="px-3 py-1.5">{r.lampu_b ?? "—"}</td>
                       <td className="px-3 py-1.5 text-right">{formatValue(r.rain_mm, 2)}</td>
+                      <td className="px-3 py-1.5 text-right">{formatValue(r.rain_mm_per_jam)}</td>
                     </tr>
                   ))}
                 </tbody>

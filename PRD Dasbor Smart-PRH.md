@@ -18,7 +18,7 @@ The dashboard must be ready on a tablet by Saturday, 5 December 2026. Because ti
 | Readability of the exhibition view | sensor values at least 56 px tall, lamp colour names at least 40 px, lamp diameter at least 110 px (three lamps side by side) on a 1280 × 800 screen, so they read from 2 metres |
 | Endurance | runs for 8 hours without a manual reload |
 | Recovery after an internet drop | reconnects by itself within 10 seconds of the internet returning |
-| Honest data | a "data stopped" warning appears when no new row has arrived for more than 150 seconds (two missed rows at one row per minute) |
+| Honest data | a "data stopped" warning appears when no new row has arrived for more than 180 seconds (three missed rows at one row per minute) |
 
 The 3-second delay is checked by comparing a row's `created_at` with the tablet clock at the moment the lamp changes.
 
@@ -54,7 +54,7 @@ The look is clean and minimal, in the spirit of Apple's Human Interface Guidelin
 **US-1. As a visitor, I want to see one lamp per sensor so that I know whether there is a water source, whether water flows in, and whether the horizontal pipe infiltrates well.**
 
 - Three lamps sit side by side in the order water flows: S3 gutter ("Water source"), S2 inlet pipe ("Inflow"), S1 infiltration pipe ("Infiltration").
-- Colours follow the `lampu_s3`, `lampu_s2` and `lampu_s1` columns of the newest row: green, yellow, or red (stored as `hijau`, `kuning`, `merah`). When a column is empty, the dashboard computes the colour from the level with the thresholds below. That is the normal case since 7 December 2026: the ESP32 program in use sends `lampu_a` and `lampu_b` only.
+- Colours are green, yellow, or red (stored as `hijau`, `kuning`, `merah`). The ESP32 sends two lamp columns: `lampu_a`, the worse colour of S3 and S2, and `lampu_b`, from the water height in S1. The S1 lamp shows `lampu_b` of the newest row. Lamp A cannot be split back into two sensors, so the S3 and S2 lamps are coloured from their levels with the device's thresholds below.
 - Under each lamp, one sentence says what the colour means, for example "No water flowing in".
 - Colour is not the only signal: the colour name is also written as text.
 - Any value outside those three colours is shown grey with the text "No data yet".
@@ -63,9 +63,9 @@ The ESP32 sets each colour from the water level. The sentence under each lamp co
 
 | Lamp | `hijau` (green) | `kuning` (yellow) | `merah` (red) |
 | --- | --- | --- | --- |
-| S3 · Water source | ≥ 10 cm · Water source present | 5–10 cm · Little water in the gutter | < 5 cm · No water source |
+| S3 · Water source | ≥ 8 cm · Water source present | 4–8 cm · Little water in the gutter | < 4 cm · No water source |
 | S2 · Inflow | ≥ 4 cm · Water is flowing in | 2–4 cm · Little water flowing in | < 2 cm · No water flowing in |
-| S1 · Infiltration | < 35 cm · Horizontal pipe infiltrates well | 35–60 cm · Infiltration is slowing | ≥ 60 cm · Horizontal pipe infiltrates poorly |
+| S1 · Infiltration | < 35 cm · Water level low | 35–60 cm · Water level medium | ≥ 60 cm · Water level high |
 
 For S1 more water is worse: water that stays high in the infiltration pipe means the horizontal pipe is not letting it into the soil.
 
@@ -89,7 +89,7 @@ Changed on 6 December 2026: the 3D model (Three.js) was dropped in favour of the
 **US-4. As a visitor or team member, I want to see a history chart so that I know whether the water is rising or falling.**
 
 - Three small line charts, one per sensor, covering the last hour (about 60 points at one row per minute; each point is marked).
-- Each chart has its own vertical axis from 0 to that sensor's maximum: 85 cm for S1, 6 cm for S2, 15 cm for S3 (the top of the lamp ranges measured on the model, 7 December 2026). On one shared axis, S2 would be a flat line.
+- Each chart has its own vertical axis from 0 to that sensor's maximum: 85 cm for S1, 8 cm for S2, 15 cm for S3 (the top of the lamp ranges measured on the model, 7 December 2026). On one shared axis, S2 would be a flat line.
 - Horizontal axis in hours:minutes, labelled every 10 minutes, in the tablet's local time.
 - New points are added without reloading the page.
 - Points older than 60 minutes are dropped from memory, so the page does not grow over an 8-hour run.
@@ -97,7 +97,7 @@ Changed on 6 December 2026: the 3D model (Three.js) was dropped in favour of the
 **US-5. As a team member, I want to know whether data is still flowing so that I can fix the device quickly.**
 
 - Both pages show the time of the last data, for example "4 seconds ago".
-- When no new row has arrived for more than 150 seconds, a warning band appears: "Data stopped at hh:mm:ss".
+- When no new row has arrived for more than 180 seconds, a warning band appears: "Data stopped at hh:mm:ss".
 - The `/tech`nical page shows the connection status and a table of the last 50 rows with every column.
 
 All times are shown in the tablet's local time.
@@ -119,10 +119,9 @@ Changed on 6 December 2026: the demo mode became this Live/Simulation switch wit
 **US-7. As a visitor, I want to see how much rain has fallen so that I can relate the water levels to the rain.**
 
 - A card titled "Rainfall" shows two numbers.
-- **Total:** the `rain_mm` value of the newest row, in mm with one decimal place. It counts from the moment the device was switched on.
-- **Intensity:** in mm per hour, computed by the dashboard as the rise in `rain_mm` over the last 60 seconds, multiplied by 60. With one row per minute this is the rise since the previous row; the dashboard allows 5 seconds of jitter in the send interval.
-- If `rain_mm` is lower than in the previous row, the device has restarted. Intensity then shows a dash until 60 seconds of new data exist.
-- An empty `rain_mm` is shown as a dash, so the page still works if the rain gauge is not installed.
+- **Total:** the sum of `rain_mm` over the rows of the last 60 minutes, in mm with one decimal place. Each row's `rain_mm` is the rain that fell since the previous row, about one minute. An empty value counts as 0 inside the sum.
+- **Intensity:** `rain_mm_per_jam` of the newest row, in mm per hour. The device computes it; the dashboard does not.
+- Both columns can be empty: no gauge fitted, or the first row after boot, which has `rain_mm` but no `rain_mm_per_jam`. Total shows a dash when no row in the range has a value, and Intensity when the newest row has none. Never 0 in their place.
 - Simulation generates rainfall values too.
 
 Known limit: intensity moves in steps of one tip. With a gauge of about 0.66 mm per tip, one tip inside the 60-second window equals about 40 mm per hour, so the figure jumps between 0, 40, and 80. A 5-minute window would cut the step to about 8 mm per hour, at the cost of reacting more slowly.
@@ -134,7 +133,7 @@ Known limit: intensity moves in steps of one tip. With a gauge of about 0.66 mm 
 - While a session is active, lamps, sensor cards, charts, the rainfall card and the `/tech`nical table use only rows created since its start. Earlier rows stay in the database but are not shown.
 - Stop needs a second tap within 4 seconds ("Tap again to stop"), so a visitor cannot end the session by accident.
 - With no active session, the screen shows simulation (Auto demo, with the scenario menu and no session button) and the band "No active session. Choose Live to start one." Tapping Live brings up the Live screen with "Start session" for 15 seconds, then the simulation returns if no session was started.
-- The rainfall total becomes "Since session start": the newest `rain_mm` minus the first session row's `rain_mm`. If the device restarted since, the newest value is shown.
+- The rainfall total covers the session's rows of the last 60 minutes.
 - Sessions are stored in Supabase, so every device shows the same session. A start or stop on one device reaches the others through Realtime, or within 15 seconds by refetch.
 - If the `sessions` table does not exist, the app shows all readings and the `/tech`nical page says the table is missing.
 
@@ -161,7 +160,7 @@ Not applicable. The app only displays sensor data and uses no AI model.
 1. The ESP32 reads the three level sensors, counts the tips of the rain gauge, computes the lamp colours, and adds one row to the `readings` table through the Supabase REST API.
 2. Supabase stores the row and broadcasts it through Realtime.
 3. The web app in the tablet's browser fetches the history when it opens, then subscribes to Realtime for new rows.
-4. If Realtime fails to connect, the web app falls back to refetching every 2 seconds.
+4. If Realtime fails to connect, the web app falls back to refetching every 30 seconds.
 
 All data reads happen in the browser. There is no extra server beyond page hosting.
 
@@ -187,10 +186,10 @@ The `readings` table is already defined in the assembly guide:
 | `s1_cm` | real | Infiltration pipe |
 | `s2_cm` | real | Inlet pipe |
 | `s3_cm` | real | Gutter |
-| `lampu_s1` | text | S1 lamp: `hijau`, `kuning`, or `merah`. New column |
-| `lampu_s2` | text | S2 lamp. New column |
-| `lampu_s3` | text | S3 lamp. New column |
-| `rain_mm` | real | Total rainfall since the device was switched on, in mm. New column |
+| `lampu_a` | text | Lamp A, the worse colour of S3 and S2: `hijau`, `kuning`, or `merah` |
+| `lampu_b` | text | Lamp B, from the water height in S1. Empty until S1 has been read once |
+| `rain_mm` | real | Rain since the previous row (about one minute), in mm. Empty without a gauge |
+| `rain_mm_per_jam` | real | Rain intensity computed on the device, in mm per hour. Empty without a gauge and on the first row after boot |
 
 - **Initial load:** the newest rows, capped at 300, ordered by `created_at` descending. The dashboard keeps the last 60 minutes before the newest row (about 60 rows at one row per minute), and always the newest 50 for the technical table.
 - **New data:** subscribe to `INSERT` events on the `readings` table.
@@ -213,14 +212,14 @@ alter publication supabase_realtime add table sessions;
 
 Rows from Realtime and from the refetch fallback are merged by `id`, so no row is shown twice. The app refetches at once when the browser reports it is back online.
 
-The rainfall column is added once in the SQL Editor: `alter table readings add column rain_mm real;` The rain gauge is a DFRobot SEN0575 on I2C (SDA GPIO21, SCL GPIO22). The ESP32 sends its total in millimetres since switch-on.
+The rainfall columns are added once in the SQL Editor: `alter table readings add column rain_mm real, add column rain_mm_per_jam real;` The rain gauge is a DFRobot SEN0575 on I2C (SDA GPIO21, SCL GPIO22). The ESP32 sends the rain since its previous row and the intensity in mm per hour.
 
-The lamp columns are added once in the SQL Editor: `alter table readings add column lampu_s1 text, add column lampu_s2 text, add column lampu_s3 text;` The ESP32 program in use fills `lampu_a` (worse of S3 and S2) and `lampu_b` (S1) and leaves these three empty; the dashboard then colours each sensor from its level.
+The lamp columns are added once in the SQL Editor: `alter table readings add column lampu_a text, add column lampu_b text;` Colours are computed on the device.
 
-Example of one row as the ESP32 sends it. `s1_cm` is empty when the TF-Luna gives no reading, `lampu_b` is empty until S1 has been read once, and `rain_mm` is left out when the gauge does not answer.
+Example of one row as the ESP32 sends it. `s1_cm` is empty when the TF-Luna gives no reading, `lampu_b` is empty until S1 has been read once, and `rain_mm` and `rain_mm_per_jam` are empty when no gauge is fitted.
 
 ```json
-{"s1_cm": 22.0, "s2_cm": 4.6, "s3_cm": 12.0, "lampu_a": "hijau", "lampu_b": "hijau", "rain_mm": 3.3}
+{"s1_cm": 22.0, "s2_cm": 4.6, "s3_cm": 12.0, "lampu_a": "hijau", "lampu_b": "hijau", "rain_mm": 0.56, "rain_mm_per_jam": 33.6}
 ```
 
 ### Security and privacy
@@ -256,7 +255,7 @@ Status on 6 December 2026: the dates in this table are the plan made on 3 Decemb
 | The tablet screen sleeps or the browser suspends the page | Blank screen in front of visitors | Set the tablet's screen timeout to never and keep it on the charger. The app also requests a screen wake lock where the browser supports it |
 | Weak or dropped internet at the venue | No data arrives | Automatic reconnect and the data-stopped warning. The hotspot is tested at the venue before the event |
 | The free Supabase project is paused after a period without use | The app fails to load data | Open the Supabase dashboard the day before and confirm the project is active |
-| Realtime is not enabled for the `readings` table | The screen does not update by itself | Refetch every 2 seconds as the fallback |
+| Realtime is not enabled for the `readings` table | The screen does not update by itself | Refetch every 30 seconds as the fallback |
 | Fake rows from someone else because `insert` is open | Misleading display | Accepted for the exhibition. The key is not shared in a public repository |
 | The `readings` table keeps growing | Initial load slows down | Initial load is capped at 300 rows |
 
@@ -269,15 +268,15 @@ All six open questions were closed on 3 December 2026.
 | Question | Decision |
 | --- | --- |
 | What `s1_cm`, `s2_cm`, `s3_cm` hold | Water level in cm, not sensor distance. The ESP32 program converts before sending |
-| Send interval | One row every minute (changed on 6 December 2026; was 5 seconds, and 2 before that). The data-stopped threshold is 150 seconds: two missed rows plus slack. Charts show the last hour |
-| Maximum level for bars and charts | S1 85 cm, S2 6 cm, S3 15 cm |
+| Send interval | One row every minute (changed on 6 December 2026; was 5 seconds, and 2 before that). The data-stopped threshold is 180 seconds: three send intervals. Charts show the last hour |
+| Maximum level for bars and charts | S1 85 cm, S2 8 cm, S3 15 cm |
 | Tech stack | Approved as listed in section 4 |
 | Model view | 2D side view only; the 3D model was dropped (6 December 2026) |
 | Hosting | Cloudflare Pages with a static export, instead of Vercel (6 December 2026) |
 | Tablet orientation | Landscape |
 | On-screen language | English |
 
-Added later on 3 December 2026: a tipping-bucket rain gauge feeds a Rainfall card with the total since switch-on and the intensity over the last minute.
+Added later on 3 December 2026: a tipping-bucket rain gauge feeds a Rainfall card with the total and the intensity. Since 7 December 2026 the device sends the rain of each minute and the intensity itself; the card sums the last 60 minutes.
 
 ### Still open
 

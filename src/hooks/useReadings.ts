@@ -73,8 +73,6 @@ export interface LiveState {
   /** "unsupported" when the sessions table does not exist: all rows are shown. */
   sessionState: SessionState;
   sessionError: string | null;
-  /** rain_mm of the session's first row, for "rain since session start". */
-  rainBaseline: number | null;
   busy: boolean;
   startSession: () => Promise<void>;
   stopSession: () => Promise<void>;
@@ -85,7 +83,7 @@ const isMissingTable = (e: { code?: string; message?: string }) =>
 
 /**
  * Supabase source: loads recent history, then keeps it current through
- * Realtime, falling back to refetching every 2 s. Reconnects by itself.
+ * Realtime, falling back to refetching every 30 s. Reconnects by itself.
  */
 export function useLiveReadings(enabled: boolean): LiveState {
   const configured = getSupabase() !== null;
@@ -96,7 +94,6 @@ export function useLiveReadings(enabled: boolean): LiveState {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionState, setSessionState] = useState<SessionState>("unknown");
   const [sessionError, setSessionError] = useState<string | null>(null);
-  const [rainBaseline, setRainBaseline] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   /** Refetch now; set by the live effect while it runs. */
   const refreshRef = useRef<() => Promise<void>>(async () => {});
@@ -115,7 +112,6 @@ export function useLiveReadings(enabled: boolean): LiveState {
     // undefined = not known yet; null = no active session.
     let current: Session | null | undefined;
     let sessionsSupported = true;
-    let baselineFor: number | null = null;
 
     /** Load the active session; on a change, start a fresh row store. */
     const syncSession = async () => {
@@ -147,28 +143,10 @@ export function useLiveReadings(enabled: boolean): LiveState {
           : null;
       if (current === undefined || (current?.id ?? null) !== (next?.id ?? null)) {
         reset();
-        baselineFor = null;
-        setRainBaseline(null);
       }
       current = next;
       setSession(next);
       setSessionState(next ? "active" : "none");
-    };
-
-    /** rain_mm of the first row in the session. */
-    const syncBaseline = async () => {
-      if (!current || baselineFor === current.id) return;
-      const { data } = await sb
-        .from("readings")
-        .select("rain_mm")
-        .gte("created_at", current.started_at)
-        .order("created_at", { ascending: true })
-        .limit(1)
-        .abortSignal(AbortSignal.timeout(FETCH_TIMEOUT_MS));
-      if (disposed || !data || data.length === 0) return;
-      baselineFor = current.id;
-      const v = Number((data[0] as Record<string, unknown>).rain_mm);
-      setRainBaseline((data[0] as Record<string, unknown>).rain_mm == null || !Number.isFinite(v) ? null : v);
     };
 
     const refreshStatus = () => {
@@ -188,6 +166,8 @@ export function useLiveReadings(enabled: boolean): LiveState {
           if (current === null) setError(null);
           return;
         }
+        // "*" brings every column of the row type, rain_mm_per_jam included, and
+        // still loads from a table that does not have that column yet.
         let query = sb.from("readings").select("*");
         if (sessionsSupported && current) query = query.gte("created_at", current.started_at);
         const { data, error: err } = await query
@@ -204,7 +184,6 @@ export function useLiveReadings(enabled: boolean): LiveState {
           .map((r) => normalizeReading(r as Record<string, unknown>))
           .filter((r): r is Reading => r !== null);
         merge(parsed);
-        if (sessionsSupported) await syncBaseline();
       } catch (e) {
         if (!disposed) setError(e instanceof Error ? e.message : "Could not load data");
       } finally {
@@ -361,7 +340,6 @@ export function useLiveReadings(enabled: boolean): LiveState {
     session,
     sessionState,
     sessionError,
-    rainBaseline,
     busy,
     startSession,
     stopSession,

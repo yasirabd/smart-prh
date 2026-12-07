@@ -1,47 +1,25 @@
-import { RAIN_WINDOW_MS } from "./config";
 import { isNum, rowTime } from "./format";
 import type { Reading } from "./types";
 
 export interface RainSummary {
-  /** Rain since the session start (or since switch-on without a baseline), or null. */
+  /** Sum of rain_mm over the rows in the history range, mm. Null when no row there has a value. */
   total: number | null;
-  /** mm per hour over the last 60 seconds, or null when not yet known. */
+  /** rain_mm_per_jam of the newest row, mm per hour. Null when the device did not send one. */
   intensity: number | null;
 }
 
 /**
- * Rows must be sorted oldest first.
- *
- * Intensity is the rise in rain_mm between the newest row and the row about
- * 60 seconds earlier, scaled to an hour. If rain_mm dropped inside that window
- * the device restarted, so intensity stays unknown until 60 seconds of new
- * data exist.
+ * Rows must be sorted oldest first. `from` is the start of the history range
+ * on screen. Each row's rain_mm is the rain since the previous row, so the
+ * total is their sum; a null counts as 0 inside the sum. Intensity is the
+ * device's own figure and is never worked out here.
  */
-export function rainSummary(rows: readonly Reading[], baseline: number | null = null): RainSummary {
-  const newest = rows[rows.length - 1];
-  if (!newest || !isNum(newest.rain_mm)) return { total: null, intensity: null };
-
-  const sinceOn = newest.rain_mm;
-  // rain_mm counts from switch-on. Subtract the session's first value; if the
-  // device restarted since (value dropped), count from the restart instead.
-  const total = baseline !== null && sinceOn >= baseline ? sinceOn - baseline : sinceOn;
-  const tNew = rowTime(newest);
-  // Allow 5 s of jitter in the device's send interval.
-  const target = tNew - RAIN_WINDOW_MS + 5000;
-  let later = total;
-
-  for (let i = rows.length - 2; i >= 0; i--) {
-    const r = rows[i];
-    if (!isNum(r.rain_mm)) continue;
-    if (r.rain_mm > later) return { total, intensity: null }; // restart
-    later = r.rain_mm;
-    const t = rowTime(r);
-    if (t <= target) {
-      const span = tNew - t;
-      if (span <= 0) return { total, intensity: null };
-      const rise = Math.max(0, sinceOn - r.rain_mm);
-      return { total, intensity: (rise * 3_600_000) / span };
-    }
+export function rainSummary(rows: readonly Reading[], from: number): RainSummary {
+  let total: number | null = null;
+  for (const r of rows) {
+    if (rowTime(r) < from || !isNum(r.rain_mm)) continue;
+    total = (total ?? 0) + r.rain_mm;
   }
-  return { total, intensity: null };
+  const newest = rows[rows.length - 1];
+  return { total, intensity: newest && isNum(newest.rain_mm_per_jam) ? newest.rain_mm_per_jam : null };
 }

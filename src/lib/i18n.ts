@@ -96,12 +96,12 @@ const en = {
     },
     s1_cm: {
       title: "Infiltration",
-      hijau: "Infiltrates well",
-      kuning: "Infiltration slowing",
-      merah: "Infiltrates poorly",
+      hijau: "Water level low",
+      kuning: "Water level medium",
+      merah: "Water level high",
     },
   } satisfies Record<SensorKey, { title: string } & Record<LampColor, string>>,
-  noData: "No data",
+  noData: "No reading yet",
   level: (sensor: string) => `${sensor} level`,
 
   model: {
@@ -112,7 +112,7 @@ const en = {
     perforated: "Perforated pipe",
     pump: "Pump",
   },
-  rain: { total: "Rainfall", sinceStart: "Rain since start", intensity: "Intensity" },
+  rain: { title: "Rainfall", total: "Total", intensity: "Intensity" },
   history: {
     title: "History",
     lastHour: "last hour",
@@ -153,7 +153,7 @@ const en = {
     status: {
       connecting: { title: "Connecting…", detail: "Opening the Realtime channel" },
       realtime: { title: "Live", detail: "Realtime connected, new rows arrive at once" },
-      polling: { title: "Refetching", detail: "Realtime not connected, refetching every 2 s" },
+      polling: { title: "Refetching", detail: "Realtime not connected, refetching every 30 s" },
       offline: { title: "Offline", detail: "No internet; reconnects by itself when it returns" },
       off: { title: "Live off", detail: "Simulation selected; Supabase is not used" },
       unconfigured: { title: "Not configured", detail: "Supabase environment variables are missing" },
@@ -261,12 +261,12 @@ const id: Messages = {
     },
     s1_cm: {
       title: "Resapan",
-      hijau: "Resapan bagus",
-      kuning: "Resapan melambat",
-      merah: "Resapan jelek",
+      hijau: "Air resapan rendah",
+      kuning: "Air resapan sedang",
+      merah: "Air resapan tinggi",
     },
   },
-  noData: "Tidak ada data",
+  noData: "Belum ada bacaan",
   level: (sensor) => `Tinggi air ${sensor}`,
 
   model: {
@@ -277,7 +277,7 @@ const id: Messages = {
     perforated: "Pipa berlubang",
     pump: "Pompa",
   },
-  rain: { total: "Curah hujan", sinceStart: "Hujan sejak mulai", intensity: "Intensitas" },
+  rain: { title: "Curah hujan", total: "Total", intensity: "Intensitas" },
   history: {
     title: "Riwayat",
     lastHour: "1 jam terakhir",
@@ -318,7 +318,7 @@ const id: Messages = {
     status: {
       connecting: { title: "Menghubungkan…", detail: "Membuka kanal Realtime" },
       realtime: { title: "Live", detail: "Realtime terhubung, baris baru langsung masuk" },
-      polling: { title: "Mengambil ulang", detail: "Realtime tidak terhubung, mengambil ulang tiap 2 dtk" },
+      polling: { title: "Mengambil ulang", detail: "Realtime tidak terhubung, mengambil ulang tiap 30 dtk" },
       offline: { title: "Offline", detail: "Tidak ada internet; tersambung sendiri saat kembali" },
       off: { title: "Live mati", detail: "Simulasi dipilih; Supabase tidak dipakai" },
       unconfigured: { title: "Belum dikonfigurasi", detail: "Variabel lingkungan Supabase belum diisi" },

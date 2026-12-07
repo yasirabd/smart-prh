@@ -58,7 +58,7 @@ export default function ExhibitionView() {
                 </>
               ) : undefined
             }
-            aside={<RainFigures rain={d.rain} sinceSession={d.rainSinceSession} />}
+            aside={<RainFigures rain={d.rain} />}
             levels={{ s1: latest.s1_cm, s2: latest.s2_cm, s3: latest.s3_cm }}
             lamps={{ s1: lampOf(latest, "s1_cm"), s2: lampOf(latest, "s2_cm"), s3: lampOf(latest, "s3_cm") }}
           />
