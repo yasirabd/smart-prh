@@ -126,9 +126,9 @@ One lamp per sensor on the dashboard. The ESP32 drives two lamps and sends `lamp
 
 | Sensor | Lamp | Green | Yellow | Red |
 | --- | --- | --- | --- | --- |
-| S3 gutter | Water source | ≥ 8 cm: water source present | 4–8 cm | < 4 cm: no water source |
-| S2 inlet pipe | Inflow | ≥ 4 cm: water is flowing in | 2–4 cm | < 2 cm: no water flowing in |
-| S1 infiltration pipe | Infiltration | < 35 cm: water level low | 35–60 cm: medium | ≥ 60 cm: water level high |
+| S3 gutter | Water source | ≥ 8 cm: water source present | 4–8 cm: water source low | < 4 cm: no water source |
+| S2 inlet pipe | Inflow | ≥ 4 cm: water flowing in | 2–4 cm: weak inflow | < 2 cm: no water flowing in |
+| S1 infiltration pipe | Infiltration | < 35 cm: infiltrating well | 35–60 cm: infiltration fair | ≥ 60 cm: infiltrating poorly |
 
 Bars and chart axes end at the top of these ranges as measured on the model: 15 cm for S3, 8 cm for S2, 85 cm for S1 (`S*_MAX_CM` in `src/lib/config.ts`, beside the lamp thresholds). The sensors sit 51, 51 and 132 cm above the bottom of their vessels (`S*_JARAK_KOSONG_CM` in `main_program.ino`).
 - Model proportions (cm, assumed — measure the real model and edit): `src/components/model/dimensions.ts`

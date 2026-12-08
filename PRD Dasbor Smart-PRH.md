@@ -63,9 +63,9 @@ The ESP32 sets each colour from the water level. The sentence under each lamp co
 
 | Lamp | `hijau` (green) | `kuning` (yellow) | `merah` (red) |
 | --- | --- | --- | --- |
-| S3 · Water source | ≥ 8 cm · Water source present | 4–8 cm · Little water in the gutter | < 4 cm · No water source |
-| S2 · Inflow | ≥ 4 cm · Water is flowing in | 2–4 cm · Little water flowing in | < 2 cm · No water flowing in |
-| S1 · Infiltration | < 35 cm · Water level low | 35–60 cm · Water level medium | ≥ 60 cm · Water level high |
+| S3 · Water source | ≥ 8 cm · Water source present | 4–8 cm · Water source low | < 4 cm · No water source |
+| S2 · Inflow | ≥ 4 cm · Water flowing in | 2–4 cm · Weak inflow | < 2 cm · No water flowing in |
+| S1 · Infiltration | < 35 cm · Infiltrating well | 35–60 cm · Infiltration fair | ≥ 60 cm · Infiltrating poorly |
 
 For S1 more water is worse: water that stays high in the infiltration pipe means the horizontal pipe is not letting it into the soil.
 
