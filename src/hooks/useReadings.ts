@@ -354,8 +354,11 @@ export function useLiveReadings(enabled: boolean): LiveState {
 export function useSimReadings(
   enabled: boolean,
   scenario: ScenarioId,
-): { rows: Reading[]; latest: Reading | null } {
+): { rows: Reading[]; latest: Reading | null; rainSinceStart: number | null } {
   const { rows, merge, reset } = useRowStore();
+  // Rain of the rows generated since the simulation started (not the seeded
+  // history). Kept apart from the rows, which are dropped after an hour.
+  const [rainSinceStart, setRainSinceStart] = useState<number | null>(null);
   const scenarioRef = useRef(scenario);
   useEffect(() => {
     scenarioRef.current = scenario;
@@ -370,16 +373,23 @@ export function useSimReadings(
     for (let t = now - HISTORY_WINDOW_MS + DEMO_INTERVAL_MS; t <= now; t += DEMO_INTERVAL_MS) {
       seed.push(gen(t, "auto"));
     }
+    let rain = 0;
     const first = setTimeout(() => {
       reset();
       merge(seed);
+      setRainSinceStart(0);
     }, 0);
-    const timer = setInterval(() => merge([gen(Date.now(), scenarioRef.current)]), DEMO_INTERVAL_MS);
+    const timer = setInterval(() => {
+      const row = gen(Date.now(), scenarioRef.current);
+      rain += row.rain_mm ?? 0;
+      merge([row]);
+      setRainSinceStart(Math.round(rain * 100) / 100);
+    }, DEMO_INTERVAL_MS);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
     };
   }, [enabled, merge, reset]);
 
-  return { rows, latest: rows[rows.length - 1] ?? null };
+  return { rows, latest: rows[rows.length - 1] ?? null, rainSinceStart };
 }

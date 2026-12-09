@@ -4,7 +4,7 @@ import { useDashboard } from "@/hooks/useDashboard";
 import { useLocale } from "@/hooks/useLocale";
 
 import { useMinWidth } from "@/hooks/useMinWidth";
-import { SENSORS } from "@/lib/config";
+import { DEMO_INTERVAL_MS, SENSORS } from "@/lib/config";
 import { lampOf } from "@/lib/lamps";
 import { Header } from "./Header";
 import { HistoryCharts } from "./HistoryCharts";
@@ -53,12 +53,13 @@ export default function ExhibitionView() {
               sim ? (
                 <>
                   <span key={playing.label} className="swap-in inline-block">
-                    <span className="font-semibold text-fg">{t.model.simulation} · {playing.label}.</span> {playing.text}
+                    <span className="font-semibold text-fg">{t.model.simulation} · {playing.label}.</span> {t.model.every(DEMO_INTERVAL_MS / 1000)}{" "}
+                    {playing.text}
                   </span>
                 </>
               ) : undefined
             }
-            aside={<RainFigures rain={d.rain} />}
+            aside={<RainFigures rain={d.rain} sinceSim={sim} />}
             levels={{ s1: latest.s1_cm, s2: latest.s2_cm, s3: latest.s3_cm }}
             lamps={{ s1: lampOf(latest, "s1_cm"), s2: lampOf(latest, "s2_cm"), s3: lampOf(latest, "s3_cm") }}
           />

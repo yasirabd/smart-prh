@@ -80,7 +80,10 @@ export function useDashboard() {
   // Charts redraw their time axis every 5 s rather than every second.
   const chartNow = Math.floor(now / 5000) * 5000;
   // Rainfall covers the same range as the charts: the last 60 minutes.
-  const rain = useMemo(() => rainSummary(rows, chartNow - HISTORY_WINDOW_MS), [rows, chartNow]);
+  const hourRain = useMemo(() => rainSummary(rows, chartNow - HISTORY_WINDOW_MS), [rows, chartNow]);
+  // Simulation counts its total from the moment it started, so the figure only
+  // grows while it runs. Live sums the last 60 minutes.
+  const rain = source === "simulation" ? { ...hourRain, total: sim.rainSinceStart } : hourRain;
   // Seconds left before the screen falls back to simulation (while waiting).
   const fallbackIn =
     mode === "live" && source === "live" && !latest
