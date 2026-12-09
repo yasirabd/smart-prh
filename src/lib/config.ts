@@ -13,6 +13,14 @@ export const S2_MAX_CM = 8;
 export const S3_MAX_CM = 15;
 
 /**
+ * Temporary correction added to s3_cm of every live row, in cm. The ESP32
+ * still takes the empty gutter as 51 cm from the sensor; it should be 49 cm,
+ * so its S3 heights read 2 cm too high. Set this back to 0 once the firmware
+ * has S3_JARAK_KOSONG_CM = 49. Simulation rows are not corrected.
+ */
+export const S3_LEVEL_CORRECTION_CM = -2;
+
+/**
  * Lamp thresholds in cm, the same as on the ESP32, which computes the colours.
  * Lamp A is the worse colour of the gutter (S3) and the inlet pipe (S2), where
  * higher water is better. Lamp B is the infiltration pipe (S1), where higher
@@ -64,5 +72,7 @@ export const INITIAL_LOAD_CAP = (5 * HISTORY_WINDOW_MS) / DEVICE_INTERVAL_MS;
 export const MEMORY_CAP = 800;
 /** Rows shown in the technical page table. */
 export const TABLE_ROWS = 50;
+/** Rain per tip of the tipping bucket in the rain gauge (DFRobot SEN0575), mm. Simulation counts rain in whole tips. */
+export const RAIN_MM_PER_TIP = 0.28;
 /** Demo mode emits one row this often, faster than the ESP32 so the screen moves. */
 export const DEMO_INTERVAL_MS = 5_000;

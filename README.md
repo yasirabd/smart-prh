@@ -26,7 +26,7 @@ On landscape screens (1000 px and wider, at least 520 px tall) the exhibition pa
 
 The header of both pages has a **Live | Simulation** switch; the choice is kept in the browser.
 
-- **Simulation**: generated data every 5 s, Supabase is not used, a "Simulation" label stays visible.
+- **Simulation**: generated data every 5 s, Supabase is not used, a "Simulation" label stays visible. Rows have the device's shape and formulas: heights to 0.1 cm, lamp A the worse of S3 and S2, lamp B from S1, rain in whole tips of 0.28 mm (`RAIN_MM_PER_TIP`), `rain_mm` the rain since the previous row and `rain_mm_per_jam` the rain of the last minute × 60. Only the cadence differs (5 s instead of 60 s), so in `/tech` a simulated row's `rain_mm` × 60 is not its `rain_mm_per_jam`.
 - **Live**: data from Supabase. If live data is unavailable for 15 s (not configured, unreachable, no rows, or the newest row is older than 180 s), the screen falls back to simulation with a band saying why, keeps retrying live, and returns to live as soon as a fresh row arrives. Right after **Start session** it waits 90 s instead, because the device sends only once a minute. While the simulation is on screen the header shows the scenario menu (Auto demo during a fallback) and no session button; tap **Live** to bring up the Live screen with **Start session**, which stays for 15 s when there is no session.
 - `/tech` always shows the live connection state and the last Supabase error, even while simulation is on screen.
 
@@ -131,5 +131,7 @@ One lamp per sensor on the dashboard. The ESP32 drives two lamps and sends `lamp
 | S1 infiltration pipe | Infiltration | < 35 cm: infiltrating well | 35–60 cm: infiltration fair | ≥ 60 cm: infiltrating poorly |
 
 Bars and chart axes end at the top of these ranges as measured on the model: 15 cm for S3, 8 cm for S2, 85 cm for S1 (`S*_MAX_CM` in `src/lib/config.ts`, beside the lamp thresholds). The sensors sit 51, 51 and 132 cm above the bottom of their vessels (`S*_JARAK_KOSONG_CM` in `main_program.ino`).
+
+**Temporary S3 correction (9 December 2026).** S3 should take the empty gutter as 49 cm, not 51, so that a nearly empty gutter shows red. Until the ESP32 is changed, the dashboard subtracts 2 cm from `s3_cm` of every live row (`S3_LEVEL_CORRECTION_CM` in `src/lib/config.ts`, applied in `normalizeReading`), never going below 0. The S3 figure, bar, chart, model, lamp and the `/tech` table all use the corrected value; Supabase keeps what the device sent. The physical lamp A is still set by the device and can differ from the S3 lamp on screen near a threshold. Once the firmware has `S3_JARAK_KOSONG_CM = 49.0`, set the constant to 0.
 - Model proportions (cm, assumed — measure the real model and edit): `src/components/model/dimensions.ts`
 - Simulation data: `src/lib/demo.ts`; fallback delay: `FALLBACK_AFTER_MS` in `src/lib/config.ts`

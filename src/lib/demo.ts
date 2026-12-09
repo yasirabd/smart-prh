@@ -1,4 +1,4 @@
-import { DEMO_INTERVAL_MS, SENSOR_MAX } from "./config";
+import { DEMO_INTERVAL_MS, DEVICE_INTERVAL_MS, RAIN_MM_PER_TIP, SENSOR_MAX } from "./config";
 import { classify, LAMPS, worse } from "./lamps";
 import { scenarioAt, type ScenarioId } from "./scenarios";
 import type { Reading } from "./types";
@@ -16,8 +16,15 @@ const round = (v: number, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
 
 /**
  * Generator of plausible readings for simulation mode, one step every 5 s:
- * faster than the device, with the same row shape (rain_mm is the rain of one
- * step, so the rows of an hour still add up to an hour of rain).
+ * faster than the device, with the same row shape and the device's formulas.
+ * - Heights are rounded to 0.1 cm, as the ESP32 sends them.
+ * - lampu_a is the worse colour of S3 and S2, lampu_b the colour of S1, with
+ *   the device's thresholds.
+ * - Rain comes from a tipping bucket: whole tips of RAIN_MM_PER_TIP mm.
+ *   rain_mm is the rain since the previous row (one step), so the rows of an
+ *   hour add up to that hour's rain. rain_mm_per_jam is, as on the device, the
+ *   rain of the last minute times 60; the first row has none, like the first
+ *   row after the device boots.
  * Each step eases the gutter (S3) and inlet (S2) toward the scenario's
  * targets; the infiltration pipe (S1) fills with the inflow and drains as the
  * scenario allows. State carries over when the scenario changes, so levels
@@ -28,6 +35,11 @@ export function createDemoGenerator() {
   let s3 = 0;
   let s2 = 0;
   let s1 = 4;
+  /** Fraction of a tip collected but not tipped yet, mm. */
+  let bucket = 0;
+  /** Times and tip counts of recent steps, for the rain of the last minute. */
+  let recent: { t: number; tips: number }[] = [];
+  let first = true;
 
   return function next(t: number, scenario: ScenarioId): Reading {
     const { targets } = scenarioAt(scenario, t);
@@ -42,6 +54,17 @@ export function createDemoGenerator() {
     const r2 = round(clamp(s2 + (s2 > 0.3 ? noise(0.1) : 0), 0, SENSOR_MAX.s2_cm));
     const r1 = round(clamp(s1 + noise(0.3), 0, SENSOR_MAX.s1_cm));
 
+    // Tipping bucket: rain collects and tips in whole steps of RAIN_MM_PER_TIP.
+    bucket += (intensity * STEP_S) / 3600;
+    const tips = Math.floor(bucket / RAIN_MM_PER_TIP);
+    bucket -= tips * RAIN_MM_PER_TIP;
+    recent = recent.filter((r) => r.t > t - DEVICE_INTERVAL_MS);
+    recent.push({ t, tips });
+    const minuteRain = recent.reduce((sum, r) => sum + r.tips, 0) * RAIN_MM_PER_TIP;
+    // Device: rain since its previous row × 3 600 000 / ms since that row; one row a minute makes it × 60.
+    const perHour = first ? null : round((minuteRain * 3_600_000) / DEVICE_INTERVAL_MS);
+    first = false;
+
     return {
       id: id++,
       created_at: new Date(t).toISOString(),
@@ -50,8 +73,8 @@ export function createDemoGenerator() {
       s3_cm: r3,
       lampu_a: worse(classify(LAMPS.s3_cm, r3), classify(LAMPS.s2_cm, r2)),
       lampu_b: classify(LAMPS.s1_cm, r1),
-      rain_mm: round((intensity * STEP_S) / 3600, 3),
-      rain_mm_per_jam: round(intensity),
+      rain_mm: round(tips * RAIN_MM_PER_TIP, 2),
+      rain_mm_per_jam: perHour,
     };
   };
 }
